@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- 系解通 · 图标源文件（512×512，全铺满）
+       概念：牙齿（口腔）+ 爱心（用心/健康）+ 马卡龙薄荷绿→天空蓝渐变
+       主体在中间安全区内，可直接用于 maskable 图标。
+       修改本文件后运行 npm run icons 重新生成 public/icons/ 与 public/favicon.ico -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A8E6CF"/>
+      <stop offset="0.55" stop-color="#B9E9E2"/>
+      <stop offset="1" stop-color="#A2D2FF"/>
+    </linearGradient>
+    <linearGradient id="tooth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F2FAFF"/>
+    </linearGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF9AB5"/>
+      <stop offset="1" stop-color="#FF8FA8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- 柔和光晕 -->
+  <circle cx="256" cy="256" r="186" fill="#FFFFFF" opacity="0.22"/>
+
+  <!-- 牙齿 -->
+  <path d="M256 160 C 222 128, 150 128, 128 180 C 106 232, 136 282, 160 312 C 178 334, 172 384, 196 398 C 218 410, 236 362, 256 362 C 276 362, 294 410, 316 398 C 340 384, 334 334, 352 312 C 376 282, 406 232, 384 180 C 362 128, 290 128, 256 160 Z" fill="url(#tooth)"/>
+  <!-- 牙冠上的小弧线（微笑感） -->
+  <path d="M196 214 C 214 198, 232 192, 248 194" fill="none" stroke="#D9EEF7" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- 爱心 -->
+  <path d="M256 272 C 256 272, 208 240, 208 208 C 208 187, 227 175, 244 183 C 250 186, 255 191, 256 197 C 257 191, 262 186, 268 183 C 285 175, 304 187, 304 208 C 304 240, 256 272, 256 272 Z" fill="url(#heart)"/>
+  <!-- 爱心高光 -->
+  <circle cx="230" cy="203" r="6" fill="#FFFFFF" opacity="0.75"/>
+
+  <!-- 奶油黄小星光 -->
+  <path d="M116 118 l6 15 15 6 -15 6 -6 15 -6 -15 -15 -6 15 -6 z" fill="#FFE5A3"/>
+  <path d="M398 142 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5 z" fill="#FFE5A3" opacity="0.95"/>
+  <!-- 点缀圆点 -->
+  <circle cx="402" cy="382" r="10" fill="#FFC8DD" opacity="0.9"/>
+  <circle cx="112" cy="352" r="7" fill="#CDB4DB" opacity="0.88"/>
+</svg>

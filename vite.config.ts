@@ -1,12 +1,41 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 // 系解通 —— 构建配置
 // base: './' 让构建产物可以放在任何子路径下（GitHub Pages / 静态托管）
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'prompt', // 有新版本时提示用户更新，不打断做题
+      includeAssets: ['favicon.ico', 'icons/apple-touch-icon-180.png'],
+      manifest: {
+        name: '系解通',
+        short_name: '系解通',
+        description: '系统解剖学复习助手：刷题、知识点、口诀、打卡、番茄钟、遗忘曲线复习计划',
+        lang: 'zh-CN',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#FFFBF7',
+        theme_color: '#A8E6CF',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff2}'],
+        navigateFallback: 'index.html',
+      },
+    }),
+  ],
   server: { host: true, port: 5173 },
   preview: { host: true, port: 4173 },
   build: { target: 'es2020' },

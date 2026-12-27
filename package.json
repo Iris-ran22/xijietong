@@ -9,7 +9,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "log": "node tools/log.mjs"
+    "log": "node tools/log.mjs",
+    "icons": "node tools/gen-icons.mjs",
+    "shot": "node tools/shot.mjs"
   },
   "dependencies": {
     "date-fns": "^4.4.0",
@@ -27,6 +29,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "fake-indexeddb": "^6.2.9",
+    "puppeteer-core": "^26.3.0",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
