@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AppShell from './components/layout/AppShell'
 import { ToastHost } from './components/ui'
+import UpdatePrompt from './components/UpdatePrompt'
 import TodayPage from './pages/TodayPage'
 import QuizPage from './pages/QuizPage'
 import KnowledgePage from './pages/KnowledgePage'
@@ -59,6 +60,7 @@ export default function App() {
         {import.meta.env.DEV && <Route path="/preview" element={<PreviewPage />} />}
       </Routes>
       <ToastHost />
+      <UpdatePrompt />
     </HashRouter>
   )
 }

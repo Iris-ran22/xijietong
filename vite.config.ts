@@ -12,6 +12,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt', // 有新版本时提示用户更新，不打断做题
+      injectRegister: null, // 由 src/components/UpdatePrompt.tsx 通过虚拟模块注册（可显示"发现新内容"提示）
       includeAssets: ['favicon.ico', 'icons/apple-touch-icon-180.png'],
       manifest: {
         name: '系解通',
