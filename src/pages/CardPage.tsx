@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
-import { CircleCheck, Layers, Lightbulb, MapPin, RotateCcw, Sparkles, Star } from 'lucide-react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { CircleCheck, Layers, Lightbulb, MapPin, RotateCcw, Sparkles, SquarePen, Star } from 'lucide-react'
 import { Button, EmptyState, Pill, TopBar, toast } from '../components/ui'
-import { getCard, getChapter, getSection, isDemoCard } from '../content'
+import { getCard, getChapter, getQuestionsByKnowledge, getSection, isDemoCard } from '../content'
 import type { LocalMemory } from '../content/types'
 import { useKnowledgeState } from '../features/knowledge/useKnowledgeState'
+import { createQuizSession } from '../features/quiz/quizService'
 
 const LENSES = [
   { key: 'summary', label: '模块总结' },
@@ -21,6 +22,7 @@ const MASTERY_LABEL = ['生疏', '熟悉', '掌握', '已牢记'] as const
 // 知识点卡页：5 个记忆视角切换 + 收藏 / 需复习 / 已掌握
 export default function CardPage() {
   const { cardId } = useParams()
+  const navigate = useNavigate()
   const card = getCard(cardId ?? '')
   const { states, load, toggleFavorite, markMastered, markNeedReview } = useKnowledgeState()
   const [lens, setLens] = useState<LensKey>('summary')
@@ -36,6 +38,7 @@ export default function CardPage() {
   const section = getSection(card.chapter, card.section)
   const favorite = state?.favorite ?? false
   const localRows = LOCAL_ROWS.filter((k) => card.local[k]?.trim())
+  const linkedQuestions = getQuestionsByKnowledge(card.id)
 
   return (
     <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-36">
@@ -174,6 +177,26 @@ export default function CardPage() {
             </div>
           ))}
       </section>
+
+      {/* 刷题 ↔ 知识联动：去练这张卡相关的题 */}
+      {linkedQuestions.length > 0 && (
+        <div className="mt-4">
+          <Button
+            block
+            variant="secondary"
+            onClick={async () => {
+              const s = await createQuizSession({
+                mode: 'knowledge',
+                title: `相关练习 · ${card.title}`,
+                questions: linkedQuestions,
+              })
+              navigate(`/quiz/session/${s.id}`)
+            }}
+          >
+            <SquarePen size={17} /> 练相关题（{linkedQuestions.length} 道）
+          </Button>
+        </div>
+      )}
 
       {/* 底部操作栏：收藏 / 需复习 / 已掌握 */}
       <div
