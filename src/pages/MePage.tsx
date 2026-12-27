@@ -39,6 +39,13 @@ export default function MePage() {
       </ul>
 
       <p className="mt-4 text-center text-xs text-ink-3">系解通 v0.1.0 · 界面骨架（S0.4）</p>
+      {import.meta.env.DEV && (
+        <p className="mt-1 text-center text-xs">
+          <a href="#/preview" className="text-primary underline-offset-2 hover:underline">
+            组件预览（仅开发时可见）
+          </a>
+        </p>
+      )}
     </>
   )
 }

@@ -1,9 +1,11 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AppShell from './components/layout/AppShell'
+import { ToastHost } from './components/ui'
 import TodayPage from './pages/TodayPage'
 import QuizPage from './pages/QuizPage'
 import KnowledgePage from './pages/KnowledgePage'
 import MePage from './pages/MePage'
+import PreviewPage from './pages/PreviewPage'
 
 // 系解通 · 路由（HashRouter：静态托管零配置，刷新不 404）
 export default function App() {
@@ -18,7 +20,10 @@ export default function App() {
           <Route path="/me" element={<MePage />} />
           <Route path="*" element={<Navigate to="/today" replace />} />
         </Route>
+        {/* 组件预览页：只在开发环境存在 */}
+        {import.meta.env.DEV && <Route path="/preview" element={<PreviewPage />} />}
       </Routes>
+      <ToastHost />
     </HashRouter>
   )
 }
