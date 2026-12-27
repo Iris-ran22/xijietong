@@ -1,7 +1,7 @@
 {
   "name": "xijietong",
   "private": true,
-  "version": "0.7.1",
+  "version": "0.8.0",
   "type": "module",
   "description": "系解通 —— 系统解剖学复习 PWA：刷题、知识点、口诀、打卡、番茄钟、遗忘曲线复习计划",
   "scripts": {

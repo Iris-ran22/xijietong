@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { BookOpen, Box, CalendarPlus, EyeOff, Focus, List, RotateCcw, SquarePen } from 'lucide-react'
 import { useProgress } from '@react-three/drei'
 import { BottomSheet, Button, Card, Pill, TopBar, toast } from '../components/ui'
+import Highlight from '../components/ui/Highlight'
 import ModelViewer, { type ModelViewerHandle } from '../features/anatomy3d/ModelViewer'
 import {
   MODEL_ATTRIBUTION,
@@ -586,10 +587,11 @@ export default function Anatomy3DPage() {
                     <span className="size-3 shrink-0 rounded-full border border-ink/15" style={{ background: layer?.color }} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-medium text-ink">
-                        {n.info.zh}
-                        {n.side ? `（${n.side}）` : ''}
+                        <Highlight text={n.info.zh + (n.side ? `（${n.side}）` : '')} query={query} />
                       </span>
-                      <span className="block truncate text-xs text-ink-3">{n.info.en}</span>
+                      <span className="block truncate text-xs text-ink-3">
+                        <Highlight text={n.info.en} query={query} />
+                      </span>
                     </span>
                     <span className="shrink-0 text-[11px] text-ink-3">{layer?.label.split('（')[0]}</span>
                   </button>

@@ -3,10 +3,34 @@ import { Link } from 'react-router-dom'
 import { Box, ChevronRight, Search, X } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
 import { Card, EmptyState, Pill } from '../components/ui'
+import Highlight from '../components/ui/Highlight'
 import { ALL_CARDS, CHAPTERS, getCardsByChapter, getChapter, getSection, isDemoCard, searchCards } from '../content'
 import { useKnowledgeState } from '../features/knowledge/useKnowledgeState'
 import { loadStructureIndex } from '../features/anatomy3d/structureMatch'
 import { MODEL_PACKAGES } from '../features/anatomy3d/modelRegistry'
+
+// 在知识卡正文里找搜索词第一次出现的位置，截取前后一小段作为片段（没有则返回 null）
+function matchSnippet(card: { title: string; summary: string; holistic: string; understanding: string; mnemonic?: { 口诀?: string; 逐句解释?: string[] }; local?: object }, q: string): string | null {
+  if (!q) return null
+  const fields = [
+    card.summary,
+    card.holistic,
+    card.understanding,
+    card.mnemonic?.口诀 ?? '',
+    ...(card.mnemonic?.逐句解释 ?? []),
+    ...Object.values((card.local ?? {}) as Record<string, string | undefined>).filter((v): v is string => !!v),
+  ]
+  const lq = q.toLowerCase()
+  for (const f of fields) {
+    const idx = f.toLowerCase().indexOf(lq)
+    if (idx >= 0) {
+      const start = Math.max(0, idx - 18)
+      const end = Math.min(f.length, idx + q.length + 22)
+      return (start > 0 ? '…' : '') + f.slice(start, end) + (end < f.length ? '…' : '')
+    }
+  }
+  return null
+}
 
 // 知识首页：搜索 + 章节目录（每章带掌握进度条）
 export default function KnowledgePage() {
@@ -117,7 +141,7 @@ export default function KnowledgePage() {
                         <Box size={15} />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[15px] font-semibold text-ink">{h.zh}</span>
+                        <span className="block truncate text-[15px] font-semibold text-ink"><Highlight text={h.zh} query={query} /></span>
                         <span className="block text-[11px] text-ink-3">看它在 3D 模型中的位置</span>
                       </span>
                     </Link>
@@ -138,13 +162,14 @@ export default function KnowledgePage() {
                 <Link key={card.id} to={`/knowledge/card/${card.id}`} className="block">
                   <Card accent={ch?.color}>
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold text-ink">{card.title}</p>
+                      <p className="font-semibold text-ink"><Highlight text={card.title} query={query} /></p>
                       <ChevronRight size={18} className="shrink-0 text-ink-3" />
                     </div>
                     <p className="mt-0.5 text-xs text-ink-2">
                       {ch?.title}
                       {sec ? ` · ${sec.title}` : ''}
                     </p>
+                    {!card.title.toLowerCase().includes(query.trim().toLowerCase()) && (() => { const sn = matchSnippet(card, query.trim()); return sn ? <p className="mt-1 text-xs leading-relaxed text-ink-2"><Highlight text={sn} query={query} /></p> : null })()}
                     {isDemoCard(card) && (
                       <Pill tone="neutral" className="mt-1.5">
                         示例
