@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CircleCheck, Layers, Lightbulb, MapPin, RotateCcw, Sparkles, SquarePen, Star } from 'lucide-react'
 import { Button, EmptyState, Pill, TopBar, toast } from '../components/ui'
@@ -7,6 +7,9 @@ import { getCard, getChapter, getQuestionsByKnowledge, getSection, isDemoCard } 
 import type { LocalMemory } from '../content/types'
 import { useKnowledgeState } from '../features/knowledge/useKnowledgeState'
 import { createQuizSession } from '../features/quiz/quizService'
+import * as repo from '../db/repositories'
+import { createSchedule } from '../lib/scheduler'
+import { toDateKey } from '../lib/dates'
 
 const LENSES = [
   { key: 'summary', label: '模块总结' },
@@ -33,6 +36,23 @@ export default function CardPage() {
   useEffect(() => {
     load()
   }, [load])
+
+  // 从「建议新学」点进来（?new=1）：自动把这张卡排进复习计划（明天第一次复习）
+  const newHandled = useRef(false)
+  useEffect(() => {
+    if (!card || sp.get('new') !== '1' || newHandled.current) return
+    newHandled.current = true
+    void (async () => {
+      const existed = await repo.getSchedule('card', card.id)
+      if (existed) return
+      const settings = await repo.getSettings()
+      const now = Date.now()
+      await repo.saveSchedule(createSchedule('card', card.id, toDateKey(now), settings.examDate, now))
+      await repo.updateCardState(card.id, { learnedAt: now, lastAt: now })
+      await load()
+      toast('已加入复习计划，明天来复习这张卡')
+    })()
+  }, [card, sp, load])
 
   if (!card) return <Navigate to="/knowledge" replace />
 

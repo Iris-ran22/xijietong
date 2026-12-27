@@ -8,13 +8,14 @@ import type { Question } from '../content/types'
 import * as repo from '../db/repositories'
 import type { QuizSessionRecord } from '../db/schema'
 import { createQuizSession, getLatestUnfinishedSession, getStoredAnswer } from '../features/quiz/quizService'
+import { openOrCreateDailySession } from '../features/quiz/dailyPractice'
 
 type ModeKey = 'chapter' | 'random' | 'daily' | 'wrong' | 'favorite' | 'mock' | 'study'
 
 const MODES: { key: ModeKey; Icon: typeof ListChecks; title: string; desc: string; tone: string }[] = [
   { key: 'chapter', Icon: ListChecks, title: '章节练习', desc: '按章选范围', tone: 'bg-mint/70' },
   { key: 'random', Icon: Shuffle, title: '随机练习', desc: '打乱顺序练', tone: 'bg-sky/70' },
-  { key: 'daily', Icon: CalendarHeart, title: '每日一练', desc: '到期推荐', tone: 'bg-lavender/60' },
+  { key: 'daily', Icon: CalendarHeart, title: '每日一练', desc: '到期错题+新题 20 道', tone: 'bg-lavender/60' },
   { key: 'wrong', Icon: ClipboardList, title: '错题本', desc: '做错的题', tone: 'bg-coral/70' },
   { key: 'favorite', Icon: Star, title: '收藏夹', desc: '收藏的题', tone: 'bg-cream/80' },
   { key: 'mock', Icon: Timer, title: '模拟考', desc: '计时出分', tone: 'bg-pink/70' },
@@ -47,24 +48,34 @@ export default function QuizPage() {
 
   async function startSession(mode: string, title: string, questions: Question[], timeLimitSec?: number) {
     if (questions.length === 0) {
-      toast('这个范围还没有题目（正式内容会在 S5 导入）')
+      toast('这个范围还没有题目，换个范围试试')
       return
     }
     const s = await createQuizSession({ mode, title, questions, timeLimitSec })
     navigate(`/quiz/session/${s.id}`)
   }
 
-  function onMode(key: ModeKey) {
+  async function onMode(key: ModeKey) {
     if (key === 'chapter') {
       setSheetOpen(true)
       return
     }
-    if (key === 'random') {
-      startSession('random', '随机练习', shuffle(QUIZ_QUESTIONS))
+    if (key === 'daily') {
+      const res = await openOrCreateDailySession()
+      if (!res) {
+        toast('题库暂时没有题目')
+        return
+      }
+      toast(
+        res.plan.dueCount > 0
+          ? `每日一练：到期错题 ${res.plan.dueCount} 道 + 新题/薄弱题 ${res.plan.newCount} 道`
+          : `每日一练：${res.plan.total} 道（新题/薄弱题为主）`,
+      )
+      navigate(`/quiz/session/${res.session.id}`)
       return
     }
-    if (key === 'daily') {
-      toast('「每日一练」会在 S3.2 随复习计划上线')
+    if (key === 'random') {
+      startSession('random', '随机练习', shuffle(QUIZ_QUESTIONS))
       return
     }
     const routes: Partial<Record<ModeKey, string>> = {
@@ -139,7 +150,7 @@ export default function QuizPage() {
 
       {onlyDemo && (
         <p className="mb-4 rounded-2xl bg-cream/60 px-3 py-2 text-xs leading-relaxed text-ink-2">
-          当前只有 5 道占位"示例题"，用来测试刷题流程；正式题目会在 S5 从老师的资料和教材整理后上线。
+          当前只有 5 道占位"示例题"，用来测试刷题流程；正式题目上线后会自动替换。
         </p>
       )}
 

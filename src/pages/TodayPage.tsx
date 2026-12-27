@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BookOpen, CalendarHeart, Check, ChevronRight, ListChecks, Sparkles, Timer } from 'lucide-react'
+import { BookOpen, CalendarHeart, Check, ChevronRight, ListChecks, Play, Sparkles, Timer } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
 import { BottomSheet, Button, Card, ProgressRing, toast } from '../components/ui'
 import { getChapter, getSection } from '../content'
 import * as repo from '../db/repositories'
 import { useTodayData } from '../features/today/useTodayData'
 import { createQuizSession } from '../features/quiz/quizService'
+import { openOrCreateDailySession } from '../features/quiz/dailyPractice'
 
 const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
@@ -60,6 +61,20 @@ export default function TodayPage() {
       questions: dueQuestions.map((x) => x.q),
     })
     navigate(`/quiz/session/${s.id}`)
+  }
+
+  async function startDailyPractice() {
+    const res = await openOrCreateDailySession()
+    if (!res) {
+      toast('题库暂时没有题目')
+      return
+    }
+    toast(
+      res.plan.dueCount > 0
+        ? `每日一练：到期错题 ${res.plan.dueCount} 道 + 新题/薄弱题 ${res.plan.newCount} 道`
+        : `每日一练：${res.plan.total} 道（新题/薄弱题为主）`,
+    )
+    navigate(`/quiz/session/${res.session.id}`)
   }
 
   async function handleCheckinClick() {
@@ -128,9 +143,14 @@ export default function TodayPage() {
 
       {/* 今日任务 */}
       <section className="mb-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-base font-bold text-ink">今日任务</h2>
-          <span className="text-xs text-ink-3">{totalTasks > 0 ? `已复习 ${doneToday} / ${totalTasks} 项` : ''}</span>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-ink">
+            今日任务
+            {totalTasks > 0 && <span className="ml-2 text-xs font-normal text-ink-3">已复习 {doneToday}/{totalTasks} 项</span>}
+          </h2>
+          <Link to="/plan" className="shrink-0 text-xs font-semibold text-primary active:opacity-70">
+            复习计划 · 未来 7 天 →
+          </Link>
         </div>
 
         {totalTasks === 0 ? (
@@ -210,6 +230,26 @@ export default function TodayPage() {
         )}
       </section>
 
+      {/* 每日一练：到期错题 + 新题/薄弱题，每天固定 20 题 */}
+      <section className="mb-4">
+        <Card accent="lavender">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-lavender/50 text-ink">
+                <ListChecks size={19} />
+              </span>
+              <div className="min-w-0">
+                <p className="font-semibold text-ink">每日一练</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-ink-2">到期错题 + 没练过的新题/薄弱题，每天固定 20 题</p>
+              </div>
+            </div>
+            <Button size="sm" className="shrink-0" onClick={() => void startDailyPractice()}>
+              <Play size={15} /> 开始
+            </Button>
+          </div>
+        </Card>
+      </section>
+
       {/* 打卡 + 番茄钟 */}
       <section className="mb-4 grid grid-cols-2 gap-3">
         <div className="flex flex-col items-center rounded-[20px] bg-surface p-4 text-center shadow-[var(--shadow-card)]">
@@ -283,7 +323,7 @@ export default function TodayPage() {
             {newCards.map((c) => (
               <Link
                 key={c.id}
-                to={`/knowledge/card/${c.id}`}
+                to={`/knowledge/card/${c.id}?new=1`}
                 className="flex items-center justify-between gap-2 rounded-2xl bg-surface px-4 py-3 shadow-[var(--shadow-card)] active:bg-line/40"
               >
                 <span className="truncate text-sm font-medium text-ink">{c.title}</span>

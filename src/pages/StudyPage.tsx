@@ -37,7 +37,7 @@ export default function StudyPage() {
       </div>
 
       {list.length === 0 ? (
-        <EmptyState emoji="📖" title="这个范围还没有题目" description="正式题目会在 S5 导入" />
+        <EmptyState emoji="📖" title="这个范围还没有题目" description="换个章节试试" />
       ) : (
         <div className="grid gap-4">
           {list.map((q, i) => {
