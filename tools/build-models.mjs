@@ -66,14 +66,22 @@ async function main() {
   const anatomy = JSON.parse(fs.readFileSync(path.join(SRC, 'anatomy.json'), 'utf8'));
   const lower = new Map(Object.keys(anatomy).map((k) => [k.toLowerCase(), k]));
   const labels = {};
+  const packages = {};
   const stats = {};
+  // three.js GLTFLoader 会把节点名里的空白换成 _、删去 [ ] . : / 等字符
+  const sanitize = (n) => n.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
   for (const pkg of PKGS) {
     const file = path.join(SRC, 'models', `${pkg}.glb`);
     if (!fs.existsSync(file)) { console.log(`  （跳过 ${pkg}.glb：文件不存在）`); continue; }
     const j = readGlbJson(file);
     let hit = 0; const miss = [];
+    const aliases = {};
+    const names = [];
     for (const node of j.nodes || []) {
       const name = node.name;
+      if (!name) continue;
+      aliases[sanitize(name)] = name;
+      names.push(name);
       let key = null;
       for (const cand of looseKeys(name)) {
         if (lower.has(cand)) { key = lower.get(cand); break; }
@@ -86,6 +94,11 @@ async function main() {
         hit++;
       } else miss.push(name);
     }
+    packages[pkg] = { count: names.length, aliases };
+    if (pkg === 'skeleton') {
+      const skullNames = names.filter((n) => SKULL_RE.test(n));
+      packages.skull = { count: skullNames.length, nodes: skullNames, aliases: Object.fromEntries(skullNames.map((n) => [sanitize(n), n])) };
+    }
     stats[pkg] = { nodes: (j.nodes || []).length, hit, miss };
   }
   const outLabels = {
@@ -96,6 +109,7 @@ async function main() {
       note: '键=GLB 节点名；中文名出自全国名词科学技术名词审定委员会《人体解剖学名词》第二版；简介/功能参考人卫《系统解剖学》第9版，使用前需对照第10版核对',
     },
     nodes: labels,
+    packages,
   };
   fs.writeFileSync(path.join(OUT_MODELS, 'anatomy-labels.json'), JSON.stringify(outLabels));
   console.log('✔ anatomy-labels.json：' + Object.keys(labels).length + ' 个节点已匹配');

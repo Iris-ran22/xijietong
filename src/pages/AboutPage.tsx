@@ -32,17 +32,25 @@ export default function AboutPage() {
       <Card className="mb-4">
         <div className="mb-1.5 flex items-center gap-2">
           <h2 className="text-sm font-bold text-ink">开源 3D 人体模型</h2>
-          <Pill tone="lavender">第二期接入</Pill>
+          <Pill tone="lavender">Beta</Pill>
         </div>
-        <p className="text-[13px] leading-relaxed text-ink-2">3D 人体解剖模型将来自以下开源项目，按许可要求署名（第二期上线后在模型页底部也会显示）：</p>
+        <p className="text-[13px] leading-relaxed text-ink-2">
+          3D 人体解剖模型来自开源项目，按 CC BY-SA 4.0 许可署名；我们对模型做的裁剪与压缩同样以 CC BY-SA 4.0 开放（详见仓库 LICENSE-3D.md）。模型选中后的结构说明参考人卫《系统解剖学》第 9 版及公开资料整理，以第 10 版教材和老师讲授为准。
+        </p>
         <ul className="mt-2 grid gap-1.5 text-[13px] leading-relaxed text-ink-2">
           <li>
-            <span className="font-semibold text-ink">BodyParts3D</span> – The Database Center for Life Science – CC BY-SA 2.1 Japan
+            <span className="font-semibold text-ink">242_lab-human-anatomy</span>（Z-Anatomy 中文重制版，Liyucheng1997）– CC BY-SA 4.0
           </li>
           <li>
             <span className="font-semibold text-ink">Z-Anatomy</span> – The libre 3D atlas of anatomy – CC BY-SA 4.0
           </li>
+          <li>
+            <span className="font-semibold text-ink">BodyParts3D</span> – The Database Center for Life Science – CC BY-SA 2.1 Japan
+          </li>
         </ul>
+        <p className="mt-2 text-xs leading-relaxed text-ink-2">
+          结构中文名出自全国科学技术名词审定委员会《人体解剖学名词》第二版；英文/拉丁名出自 Terminologia Anatomica 第 2 版。未来若使用补充模型（中文版 human-atlas）：BodyParts3D © DBCLS（CC BY 4.0）、人体解剖图谱中文版 zhouyongqiang228/body 与 ashemag/human-atlas（代码 MIT）。
+        </p>
       </Card>
 
       <Card className="mb-4">

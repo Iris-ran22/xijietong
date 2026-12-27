@@ -34,6 +34,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg,json,woff2}'],
         navigateFallback: 'index.html',
+        // three.js 3D 模块单独成包（按需加载），允许它进入离线预缓存（默认上限 2MiB）
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
   ],

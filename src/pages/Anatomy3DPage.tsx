@@ -1,0 +1,351 @@
+// 系解通 · 3D 人体模型页（S6.3）
+// 交互：单指旋转、双指缩放/平移、点选高亮 + 结构信息卡、分层显隐、搜索定位、复位
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Box, List, RotateCcw } from 'lucide-react'
+import { useProgress } from '@react-three/drei'
+import { BottomSheet, Button, Card, Pill, TopBar } from '../components/ui'
+import SkullViewer, { type SkullViewerHandle } from '../features/anatomy3d/SkullViewer'
+import {
+  MODEL_ATTRIBUTION,
+  MODEL_PACKAGES,
+  SKULL_LAYERS,
+  layerOfNode,
+  publicUrl,
+  type LabelsFile,
+  type LayerId,
+} from '../features/anatomy3d/modelRegistry'
+
+const PKG = MODEL_PACKAGES[0]
+
+class ViewerErrorBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+          <p className="text-3xl">🧊</p>
+          <p className="text-sm font-semibold text-ink">3D 模型加载失败</p>
+          <p className="text-xs leading-relaxed text-ink-2">可能是网络不稳或手机浏览器不支持 3D 显示。可以点下面重试，或换用 Chrome / Safari 再打开。</p>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              this.setState({ failed: false })
+              this.props.onRetry()
+            }}
+          >
+            重试
+          </Button>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
+function supportsWebGL(): boolean {
+  try {
+    const c = document.createElement('canvas')
+    return !!(c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl'))
+  } catch {
+    return false
+  }
+}
+
+export default function Anatomy3DPage() {
+  const navigate = useNavigate()
+  const viewerRef = useRef<SkullViewerHandle | null>(null)
+  const [labels, setLabels] = useState<LabelsFile | null>(null)
+  const [labelsFailed, setLabelsFailed] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [visible, setVisible] = useState<Set<LayerId>>(() => new Set(SKULL_LAYERS.map((l) => l.id)))
+  const [listOpen, setListOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [viewerKey, setViewerKey] = useState(0)
+  const [webgl] = useState(supportsWebGL)
+  const { active, progress } = useProgress()
+
+  useEffect(() => {
+    let alive = true
+    fetch(publicUrl('models/anatomy-labels.json'))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('labels ' + r.status))))
+      .then((j: LabelsFile) => {
+        if (alive) setLabels(j)
+      })
+      .catch(() => alive && setLabelsFailed(true))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const toggleLayer = useCallback((id: LayerId) => {
+    setVisible((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
+
+  const handleSelect = useCallback((name: string | null) => {
+    setSelected(name)
+  }, [])
+
+  const pickFromList = (name: string) => {
+    setSelected(name)
+    setListOpen(false)
+    viewerRef.current?.focusNode(name)
+  }
+
+  const selectedInfo = selected ? labels?.nodes[selected] : undefined
+  const selectedLayer = selected ? SKULL_LAYERS.find((l) => l.id === layerOfNode(selected)) : undefined
+
+  // 结构列表（按分层顺序，再按中文名排序）
+  const aliases = useMemo<Record<string, string>>(() => labels?.packages?.[PKG.pkgKey]?.aliases ?? {}, [labels])
+  // 结构列表（只取当前模型包的节点，按分层顺序、再按中文名排序）
+  const allNodes = useMemo(() => {
+    if (!labels) return []
+    const order = new Map(SKULL_LAYERS.map((l, i) => [l.id, i]))
+    const names = labels.packages?.[PKG.id]?.nodes ?? Object.values(aliases)
+    return names
+      .filter((name) => labels.nodes[name])
+      .map((name) => ({ name, info: labels.nodes[name], layer: layerOfNode(name) }))
+      .sort((a, b) => (order.get(a.layer)! - order.get(b.layer)!) || a.info.zh.localeCompare(b.info.zh, 'zh-Hans-CN'))
+  }, [labels, aliases])
+
+  const filteredNodes = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return allNodes
+    return allNodes.filter(
+      (n) =>
+        n.info.zh.toLowerCase().includes(q) ||
+        n.info.en.toLowerCase().includes(q) ||
+        n.info.la.toLowerCase().includes(q),
+    )
+  }, [allNodes, query])
+
+  const selectedCount = allNodes.filter((n) => visible.has(n.layer)).length
+
+  return (
+    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+      <TopBar title="3D 人体模型" right={<Pill tone="lavender">Beta</Pill>} />
+
+      {/* 3D 画布卡片 */}
+      <div className="relative mb-3 overflow-hidden rounded-[24px] border border-line bg-gradient-to-br from-lavender/35 via-sky/25 to-mint/30 shadow-[var(--shadow-card)]">
+        <div className="h-[48dvh] min-h-[320px] max-h-[520px] w-full">
+          {!webgl ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+              <p className="text-3xl">🧊</p>
+              <p className="text-sm font-semibold text-ink">当前浏览器不支持 3D 显示</p>
+              <p className="text-xs leading-relaxed text-ink-2">请用手机自带浏览器（Safari / Chrome）打开，或更新浏览器后再试；其他功能不受影响。</p>
+            </div>
+          ) : (
+            <ViewerErrorBoundary onRetry={() => setViewerKey((k) => k + 1)}>
+              <SkullViewer
+                key={viewerKey}
+                ref={viewerRef}
+                url={publicUrl(PKG.file)}
+                aliases={aliases}
+                layers={PKG.layers}
+                visible={visible}
+                selected={selected}
+                onSelect={handleSelect}
+              />
+            </ViewerErrorBoundary>
+          )}
+        </div>
+
+        {/* 加载进度 */}
+        {active && webgl && (
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface/70 backdrop-blur-[2px]">
+            <div className="h-1.5 w-40 overflow-hidden rounded-full bg-line">
+              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.max(8, Math.round(progress))}%` }} />
+            </div>
+            <p className="text-xs font-medium text-ink-2">正在加载 3D 模型… {Math.round(progress)}%</p>
+          </div>
+        )}
+
+        {/* 操作提示 + 复位按钮 */}
+        {webgl && (
+          <>
+            <p className="pointer-events-none absolute top-2.5 left-3 rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-ink-2 backdrop-blur">
+              单指旋转 · 双指缩放/平移 · 点选结构
+            </p>
+            <button
+              type="button"
+              aria-label="复位视角"
+              onClick={() => viewerRef.current?.resetView()}
+              className="absolute top-2 right-2 flex size-11 items-center justify-center rounded-full bg-surface/90 text-ink shadow-[var(--shadow-card)] active:scale-95"
+            >
+              <RotateCcw size={19} />
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* 分层显隐 */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {SKULL_LAYERS.map((l) => {
+          const on = visible.has(l.id)
+          return (
+            <button
+              key={l.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggleLayer(l.id)}
+              className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors ${
+                on ? 'border-transparent bg-primary-soft text-primary' : 'border-line bg-surface text-ink-3'
+              }`}
+            >
+              <span className="size-3 rounded-full border border-ink/15" style={{ background: on ? l.color : 'transparent' }} />
+              {l.label}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* 选中结构信息卡 / 操作提示 */}
+      {selected ? (
+        <Card className="mb-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="text-lg leading-snug font-bold text-ink">{selectedInfo?.zh ?? '加载中…'}</h2>
+              {selectedInfo && (
+                <p className="mt-0.5 text-xs break-words text-ink-2">
+                  {selectedInfo.en}
+                  {selectedInfo.la ? ` · ${selectedInfo.la}` : ''}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              aria-label="取消选中"
+              onClick={() => setSelected(null)}
+              className="shrink-0 rounded-full bg-bg px-3 py-1.5 text-xs font-semibold text-ink-2 active:bg-line/60"
+            >
+              取消
+            </button>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {selectedLayer && <Pill tone="lavender">{selectedLayer.label}</Pill>}
+            {selectedInfo?.sys && <Pill tone="neutral">{selectedInfo.sys}</Pill>}
+          </div>
+          {selectedInfo ? (
+            <>
+              {selectedInfo.intro && (
+                <p className="mt-3 text-[14px] leading-relaxed text-ink">
+                  <span className="font-semibold text-ink-2">位置与形态：</span>
+                  {selectedInfo.intro}
+                </p>
+              )}
+              {selectedInfo.func && (
+                <p className="mt-1.5 text-[14px] leading-relaxed text-ink">
+                  <span className="font-semibold text-ink-2">功能与临床：</span>
+                  {selectedInfo.func}
+                </p>
+              )}
+              <p className="mt-2 text-[11px] leading-relaxed text-ink-3">结构说明整理自开源图谱资料（参考人卫《系统解剖学》第 9 版），以第 10 版教材和老师讲授为准。</p>
+            </>
+          ) : (
+            <p className="mt-3 text-xs text-ink-3">{labelsFailed ? '结构说明没能加载（不影响看模型）' : '正在读取结构说明…'}</p>
+          )}
+        </Card>
+      ) : (
+        <Card className="mb-3">
+          <div className="flex items-center gap-2">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-lavender/50 text-ink">
+              <Box size={18} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink">{PKG.title} · {selectedCount} 个可点选结构</p>
+              <p className="text-xs text-ink-2">{PKG.subtitle} · {PKG.sizeText}</p>
+            </div>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-ink-2">点一下画面里的骨头、牙齿或听小骨，会高亮并显示它的名称、位置和功能；也可以在下方「结构列表」里搜索名称定位。</p>
+        </Card>
+      )}
+
+      {/* 底部操作按钮 */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <Button variant="secondary" onClick={() => setListOpen(true)}>
+          <List size={18} /> 结构列表
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setVisible(new Set(SKULL_LAYERS.map((l) => l.id)))
+            setSelected(null)
+            viewerRef.current?.resetView()
+          }}
+        >
+          <RotateCcw size={18} /> 复位 · 全显示
+        </Button>
+      </div>
+
+      {/* 署名（CC BY-SA 4.0 要求） */}
+      <footer className="mt-5 rounded-2xl bg-surface/70 px-3.5 py-3 text-[11px] leading-relaxed text-ink-3">
+        <p className="mb-1 font-semibold text-ink-2">3D 模型来源（CC BY-SA 4.0，按许可署名）</p>
+        {MODEL_ATTRIBUTION.map((t) => (
+          <p key={t}>{t}</p>
+        ))}
+        <p className="mt-1">结构中文名出自全国科学技术名词审定委员会《人体解剖学名词》第二版；模型经裁剪与重新压缩，同样以 CC BY-SA 4.0 开放。</p>
+      </footer>
+
+      {/* 结构列表弹层 */}
+      <BottomSheet open={listOpen} onClose={() => setListOpen(false)} title={`结构列表（${allNodes.length}）`}>
+        <div className="mb-3 flex h-11 items-center gap-2 rounded-full bg-bg px-4">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜索中文名 / 英文名（如：下颌骨、mandible）"
+            aria-label="搜索结构"
+            className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-3"
+          />
+          {query && (
+            <button type="button" aria-label="清空搜索" onClick={() => setQuery('')} className="text-xs font-semibold text-ink-3">
+              清空
+            </button>
+          )}
+        </div>
+        {filteredNodes.length === 0 ? (
+          <p className="py-8 text-center text-sm text-ink-3">没有找到相关结构</p>
+        ) : (
+          <ul className="grid gap-1.5">
+            {filteredNodes.map((n) => {
+              const layer = SKULL_LAYERS.find((l) => l.id === n.layer)
+              return (
+                <li key={n.name}>
+                  <button
+                    type="button"
+                    onClick={() => pickFromList(n.name)}
+                    className={`flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left transition-colors active:bg-line/50 ${
+                      selected === n.name ? 'bg-cream/70' : 'bg-bg/60'
+                    }`}
+                  >
+                    <span className="size-3 shrink-0 rounded-full border border-ink/15" style={{ background: layer?.color }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-medium text-ink">{n.info.zh}</span>
+                      <span className="block truncate text-xs text-ink-3">{n.info.en}</span>
+                    </span>
+                    <span className="shrink-0 text-[11px] text-ink-3">{layer?.label.split(' ')[0]}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </BottomSheet>
+
+      <p className="mt-4 text-center text-xs leading-relaxed text-ink-3">
+        首批上线：颅骨与颌面 · 心脏与脑将在后续更新接入 ·{' '}
+        <button type="button" className="font-semibold text-primary underline-offset-2 active:underline" onClick={() => navigate('/about')}>
+          查看完整来源与许可
+        </button>
+      </p>
+    </div>
+  )
+}

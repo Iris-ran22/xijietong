@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import AppShell from './components/layout/AppShell'
 import { ToastHost } from './components/ui'
@@ -21,6 +22,8 @@ import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/SettingsPage'
 import InstallGuidePage from './pages/InstallGuidePage'
 import AboutPage from './pages/AboutPage'
+// 3D 查看器体积较大（three.js），按需加载：不打开 3D 页就不下载
+const Anatomy3DPage = lazy(() => import('./pages/Anatomy3DPage'))
 
 // 系解通 · 路由（HashRouter：静态托管零配置，刷新不 404）
 export default function App() {
@@ -38,6 +41,15 @@ export default function App() {
         {/* 知识模块二级页：不带底部导航，有自己的返回顶栏 */}
         <Route path="/knowledge/chapter/:chapterId" element={<ChapterPage />} />
         <Route path="/knowledge/card/:cardId" element={<CardPage />} />
+        {/* 第二期：3D 人体模型查看器（S6.3） */}
+        <Route
+          path="/anatomy3d"
+          element={
+            <Suspense fallback={<div className="flex min-h-dvh items-center justify-center text-sm text-ink-2">正在加载 3D 模块…</div>}>
+              <Anatomy3DPage />
+            </Suspense>
+          }
+        />
         {/* 刷题：答题页与各练习模式页（不带底部导航） */}
         <Route path="/quiz/session/:sessionId" element={<QuizSessionPage />} />
         <Route path="/quiz/wrong" element={<WrongBookPage />} />

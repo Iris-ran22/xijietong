@@ -1,0 +1,242 @@
+// 系解通 · 3D 查看器（S6.3）：旋转/缩放/平移、点选高亮、分层显隐、搜索定位、复位
+// 技术：three.js + @react-three/fiber + drei OrbitControls + DRACOLoader（解码器放 public/draco/）
+import { forwardRef, Suspense, useEffect, useImperativeHandle, useMemo, useRef, type MutableRefObject } from 'react'
+import { Canvas, useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import { layerOfNode, publicUrl, type LayerDef, type LayerId } from './modelRegistry'
+
+interface Item {
+  mesh: THREE.Mesh
+  name: string
+  layer: LayerId
+}
+
+export interface SkullViewerHandle {
+  /** 复位：回到初始正面视角 */
+  resetView: () => void
+  /** 定位到某个结构：把镜头对准它的中心 */
+  focusNode: (name: string) => void
+}
+
+interface ViewerProps {
+  url: string
+  /** 加载器改名前后的节点名对照：GLTFLoader 清洗后的名字 → 原始节点名（与 labels 键一致） */
+  aliases: Record<string, string>
+  layers: LayerDef[]
+  visible: Set<LayerId>
+  selected: string | null
+  onSelect: (name: string | null) => void
+  /** 模型就绪后回调（结构数量） */
+  onReady?: (info: { count: number }) => void
+}
+
+interface SceneProps extends ViewerProps {
+  handleRef: MutableRefObject<SkullViewerHandle | null>
+}
+
+function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<string, string>): Item[] {
+  scene.updateMatrixWorld(true)
+  const colorOf = new Map(layers.map((l) => [l.id, l.color]))
+  const items: Item[] = []
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh) return
+    const loadedName = mesh.name || mesh.parent?.name || ''
+    // GLTFLoader 会把原名存在 userData.name（若存在优先用它），否则用别名表反查
+    const original = typeof mesh.userData?.name === 'string' ? mesh.userData.name : ''
+    const name = original || aliases[loadedName] || loadedName
+    const layer = layerOfNode(name)
+    const material = new THREE.MeshStandardMaterial({
+      color: colorOf.get(layer) ?? '#F1E4CC',
+      roughness: 0.72,
+      metalness: 0.03,
+    })
+    mesh.material = material
+    items.push({ mesh, name, layer })
+  })
+  return items
+}
+
+function Scene({ url, aliases, layers, visible, selected, onSelect, onReady, handleRef }: SceneProps) {
+  const { camera, gl } = useThree()
+  const controlsRef = useRef<OrbitControlsImpl | null>(null)
+  const gltf = useLoader(GLTFLoader, url, (loader) => {
+    const draco = new DRACOLoader()
+    draco.setDecoderPath(publicUrl('draco/'))
+    loader.setDRACOLoader(draco)
+    loader.setCrossOrigin('anonymous')
+  })
+  const items = useMemo(() => buildItems(gltf.scene, layers, aliases), [gltf, layers, aliases])
+
+  const bounds = useMemo(() => {
+    const box = new THREE.Box3()
+    for (const it of items) {
+      it.mesh.geometry.computeBoundingBox()
+      const bb = it.mesh.geometry.boundingBox
+      if (bb) box.union(bb.clone().applyMatrix4(it.mesh.matrixWorld))
+    }
+    const center = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3())
+    const size = box.isEmpty() ? new THREE.Vector3(1, 1, 1) : box.getSize(new THREE.Vector3())
+    return { center, radius: Math.max(size.length() / 2, 1e-3) }
+  }, [items])
+
+  // 初始视角：正面（略偏上），把整个模型装进画面
+  const defaultPos = useMemo(() => {
+    const r = bounds.radius
+    return new THREE.Vector3(0, r * 0.12, r * 3.15)
+  }, [bounds.radius])
+
+  useEffect(() => {
+    const c = controlsRef.current
+    if (!c) return
+    camera.position.copy(defaultPos)
+    c.target.set(0, 0, 0)
+    c.update()
+    onReady?.({ count: items.length })
+    // 仅在模型加载完成时做一次初始复位
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, defaultPos])
+
+  // 点选高亮：选中结构变亮橙黄并微发光，其余略变暗恢复分层底色
+  useEffect(() => {
+    const baseColor = new Map(layers.map((l) => [l.id, l.color]))
+    for (const it of items) {
+      const mat = it.mesh.material as THREE.MeshStandardMaterial
+      if (!mat || !mat.color) continue
+      if (it.name === selected) {
+        mat.color.set('#FFC53D')
+        mat.emissive.set('#FF8A00')
+        mat.emissiveIntensity = 0.75
+      } else {
+        mat.color.set(baseColor.get(it.layer) ?? '#F1E4CC')
+        if (selected) mat.color.multiplyScalar(0.82) // 有选中时其余略变暗，突出选中项
+        mat.emissive.set('#000000')
+        mat.emissiveIntensity = 0
+      }
+    }
+  }, [selected, items, layers])
+
+  // 把命令式方法交给父组件
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      resetView() {
+        const c = controlsRef.current
+        camera.position.copy(defaultPos)
+        if (c) {
+          c.target.set(0, 0, 0)
+          c.update()
+        }
+      },
+      focusNode(name: string) {
+        const it = items.find((x) => x.name === name)
+        const c = controlsRef.current
+        if (!it || !c) return
+        it.mesh.geometry.computeBoundingBox()
+        const bb = it.mesh.geometry.boundingBox
+        if (!bb) return
+        const b = bb.clone().applyMatrix4(it.mesh.matrixWorld)
+        // mesh.matrixWorld 已包含外层“居中偏移”，直接取世界坐标中心即可
+        const center = b.getCenter(new THREE.Vector3())
+        const r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, bounds.radius * 0.12)
+        const dir = camera.position.clone().sub(c.target).normalize()
+        if (dir.lengthSq() < 1e-6) dir.set(0, 0.15, 1).normalize()
+        c.target.copy(center)
+        camera.position.copy(center.clone().add(dir.multiplyScalar(r * 4.2)))
+        c.update()
+      },
+    }),
+    [items, bounds, camera, defaultPos],
+  )
+
+  // 拖动结束后的 click 才当作点选（R3F 的 e.delta 是按下到抬起的像素距离）
+  const handleClick = (name: string) => (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation()
+    if (e.delta > 6) return
+    onSelect(name)
+  }
+
+  return (
+    <>
+      <color attach="background" args={['#F6F1FB']} />
+      <ambientLight intensity={1.15} />
+      <hemisphereLight args={['#ffffff', '#d9c7b8', 0.55]} />
+      <directionalLight position={[2, 3, 4]} intensity={1.35} />
+      <directionalLight position={[-3, -1.5, -2.5]} intensity={0.55} />
+      <group position={[-bounds.center.x, -bounds.center.y, -bounds.center.z]}>
+        {items.map((it) => (
+          <primitive
+            key={it.name}
+            object={it.mesh}
+            visible={visible.has(it.layer)}
+            onClick={handleClick(it.name)}
+            onPointerOver={() => {
+              gl.domElement.style.cursor = 'pointer'
+            }}
+            onPointerOut={() => {
+              gl.domElement.style.cursor = 'grab'
+            }}
+          />
+        ))}
+      </group>
+      <OrbitControls
+        ref={controlsRef}
+        makeDefault
+        enableDamping
+        dampingFactor={0.09}
+        rotateSpeed={0.85}
+        zoomSpeed={0.9}
+        panSpeed={0.8}
+        minDistance={bounds.radius * 0.45}
+        maxDistance={bounds.radius * 9}
+        touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
+      />
+    </>
+  )
+}
+
+interface SkullViewerProps extends ViewerProps {
+  onReady?: (info: { count: number }) => void
+}
+
+const SkullViewer = forwardRef<SkullViewerHandle, SkullViewerProps>(function SkullViewer(
+  { url, aliases, layers, visible, selected, onSelect, onReady },
+  ref,
+) {
+  const handleRef = useRef<SkullViewerHandle | null>(null)
+  useImperativeHandle(ref, () => ({
+    resetView: () => handleRef.current?.resetView(),
+    focusNode: (name: string) => handleRef.current?.focusNode(name),
+  }))
+  return (
+    <Canvas
+      dpr={[1, 2]}
+      camera={{ fov: 32, near: 0.004, far: 60, position: [0, 0.02, 0.5] }}
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      onCreated={({ gl }) => {
+        gl.domElement.style.touchAction = 'none'
+        gl.domElement.style.cursor = 'grab'
+      }}
+      onPointerMissed={() => onSelect(null)}
+    >
+      <Suspense fallback={null}>
+        <Scene
+          url={url}
+          aliases={aliases}
+          layers={layers}
+          visible={visible}
+          selected={selected}
+          onSelect={onSelect}
+          onReady={onReady}
+          handleRef={handleRef}
+        />
+      </Suspense>
+    </Canvas>
+  )
+})
+
+export default SkullViewer

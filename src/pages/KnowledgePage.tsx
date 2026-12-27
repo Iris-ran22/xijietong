@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Search, X } from 'lucide-react'
+import { Box, ChevronRight, Search, X } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
 import { Card, EmptyState, Pill } from '../components/ui'
 import { ALL_CARDS, CHAPTERS, getCardsByChapter, getChapter, getSection, isDemoCard, searchCards } from '../content'
@@ -22,6 +22,25 @@ export default function KnowledgePage() {
   return (
     <>
       <PageHeader title="知识" subtitle="知识点 · 口诀 · 五大记忆视角" />
+
+      <Link to="/anatomy3d" className="mb-3 block">
+        <Card accent="lavender">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-lavender/50 text-ink">
+                <Box size={20} />
+              </span>
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 font-semibold text-ink">
+                  3D 人体模型 <Pill tone="lavender">Beta</Pill>
+                </p>
+                <p className="mt-0.5 text-xs text-ink-2">颅骨与颌面：旋转、缩放、点选结构看说明</p>
+              </div>
+            </div>
+            <ChevronRight size={18} className="shrink-0 text-ink-3" />
+          </div>
+        </Card>
+      </Link>
 
       <div className="mb-4 flex h-11 items-center gap-2 rounded-full bg-surface px-4 shadow-[var(--shadow-card)]">
         <Search size={18} className="shrink-0 text-ink-3" />
