@@ -9,6 +9,10 @@ import PreviewPage from './pages/PreviewPage'
 import ChapterPage from './pages/ChapterPage'
 import CardPage from './pages/CardPage'
 import QuizSessionPage from './pages/QuizSessionPage'
+import WrongBookPage from './pages/WrongBookPage'
+import FavoritesPage from './pages/FavoritesPage'
+import StudyPage from './pages/StudyPage'
+import MockExamPage from './pages/MockExamPage'
 
 // 系解通 · 路由（HashRouter：静态托管零配置，刷新不 404）
 export default function App() {
@@ -26,8 +30,12 @@ export default function App() {
         {/* 知识模块二级页：不带底部导航，有自己的返回顶栏 */}
         <Route path="/knowledge/chapter/:chapterId" element={<ChapterPage />} />
         <Route path="/knowledge/card/:cardId" element={<CardPage />} />
-        {/* 刷题：答题页（不带底部导航） */}
+        {/* 刷题：答题页与各练习模式页（不带底部导航） */}
         <Route path="/quiz/session/:sessionId" element={<QuizSessionPage />} />
+        <Route path="/quiz/wrong" element={<WrongBookPage />} />
+        <Route path="/quiz/favorites" element={<FavoritesPage />} />
+        <Route path="/quiz/study" element={<StudyPage />} />
+        <Route path="/quiz/mock" element={<MockExamPage />} />
         {/* 组件预览页：只在开发环境存在 */}
         {import.meta.env.DEV && <Route path="/preview" element={<PreviewPage />} />}
       </Routes>

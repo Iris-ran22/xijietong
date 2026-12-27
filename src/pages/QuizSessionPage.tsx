@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { Check, ListChecks, X as XIcon } from 'lucide-react'
-import { BottomSheet, Button, Pill, TopBar } from '../components/ui'
-import { getCard, getQuestion, isDemoQuestion } from '../content'
+import { Check, ListChecks, Star, Timer, X as XIcon } from 'lucide-react'
+import { BottomSheet, Button, Pill, TopBar, toast } from '../components/ui'
+import { getCard, getChapter, getQuestion, isDemoQuestion } from '../content'
 import type { BlankAnswer, Question, QuestionType } from '../content/types'
+import { isObjectiveType } from '../content/types'
 import * as repo from '../db/repositories'
 import type { QuizSessionRecord, SelfRating } from '../db/schema'
 import {
@@ -43,6 +44,12 @@ function resolveAsset(path: string): string {
   return `${import.meta.env.BASE_URL}${path}`
 }
 
+/** 秒 → mm:ss */
+function mmss(total: number): string {
+  const s = Math.max(0, Math.floor(total))
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+}
+
 // 答题页：各题型作答 → 自动判分 → 即时解析；答题卡；退出自动保存、可续答
 export default function QuizSessionPage() {
   const { sessionId } = useParams()
@@ -56,8 +63,11 @@ export default function QuizSessionPage() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [finished, setFinished] = useState(false)
   const [summary, setSummary] = useState<SessionSummary | null>(null)
+  const [fav, setFav] = useState(false)
+  const [, setTick] = useState(0)
   const qStartRef = useRef(Date.now())
   const busyRef = useRef(false)
+  const autoSubmittedRef = useRef(false)
 
   function initDraftFrom(s: QuizSessionRecord, i: number) {
     const qid = s.questionIds[i]
@@ -65,6 +75,10 @@ export default function QuizSessionPage() {
     setSelected(a.selected ?? [])
     setJudge(typeof a.judge === 'boolean' ? a.judge : null)
     setText(a.text ?? '')
+    setFav(false)
+    if (qid) {
+      void repo.getQuestionState(qid).then((st) => setFav(!!st?.favorite))
+    }
     qStartRef.current = Date.now()
     busyRef.current = false
   }
@@ -89,6 +103,25 @@ export default function QuizSessionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId])
 
+  // 限时（模拟考）：每秒刷新一次倒计时；到时间自动交卷
+  useEffect(() => {
+    if (!session?.timeLimitSec) return
+    const t = setInterval(() => setTick((x) => x + 1), 1000)
+    return () => clearInterval(t)
+  }, [session?.id, session?.timeLimitSec])
+
+  const timeUp = !!session?.timeLimitSec && Date.now() >= session.startedAt + session.timeLimitSec * 1000
+
+  useEffect(() => {
+    if (!session || finished || !timeUp || autoSubmittedRef.current) return
+    autoSubmittedRef.current = true
+    setSummary(summarizeSession(session))
+    setFinished(true)
+    void repo.deleteQuizSession(session.id)
+    toast('时间到，已自动交卷')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeUp, finished])
+
   async function goTo(i: number) {
     if (!session) return
     const clamped = Math.max(0, Math.min(session.questionIds.length - 1, i))
@@ -109,23 +142,92 @@ export default function QuizSessionPage() {
   const total = session.questionIds.length
 
   if (finished && summary) {
+    const isMock = session.mode === 'mock'
+    // 模拟考：算客观题得分 + 各章表现（按正确率从低到高排，薄弱环节在前）
+    let objectiveTotal = 0
+    let subjectiveTotal = 0
+    const chapterStats = new Map<string, { total: number; right: number; wrong: number }>()
+    if (isMock) {
+      for (const qid of session.questionIds) {
+        const qq = getQuestion(qid)
+        if (!qq) continue
+        const a = getStoredAnswer(session, qid)
+        if (isObjectiveType(qq.type)) objectiveTotal += 1
+        else subjectiveTotal += 1
+        const ch = chapterStats.get(qq.chapter) ?? { total: 0, right: 0, wrong: 0 }
+        ch.total += 1
+        if (a.correct === true || a.selfRating === 'remember') ch.right += 1
+        else if (a.correct === false || a.selfRating === 'forgot') ch.wrong += 1
+        chapterStats.set(qq.chapter, ch)
+      }
+    }
+    const scorePct = objectiveTotal > 0 ? Math.round((summary.right / objectiveTotal) * 100) : null
+    const usedSec = Math.round((Date.now() - session.startedAt) / 1000)
+    const chaptersRanked = [...chapterStats.entries()].sort((a, b) => a[1].right / a[1].total - b[1].right / b[1].total)
+
     return (
       <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-4">
-        <TopBar title="练习完成" onBack={() => navigate('/quiz')} />
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 pb-16 text-center">
-          <div className="flex size-20 items-center justify-center rounded-full bg-primary-soft text-4xl">🎉</div>
-          <h2 className="text-xl font-bold text-ink">本组练习完成！</h2>
-          <div className="grid w-full grid-cols-3 gap-2">
-            <Stat label="答对" value={summary.right} tone="text-primary" />
-            <Stat label="答错" value={summary.wrong} tone="text-error" />
-            <Stat label="未答" value={summary.unanswered} tone="text-ink-2" />
-          </div>
-          {summary.remember + summary.fuzzy + summary.forgot > 0 && (
-            <p className="text-sm text-ink-2">
-              主观自评：记得 {summary.remember} · 模糊 {summary.fuzzy} · 忘了 {summary.forgot}
-            </p>
+        <TopBar title={isMock ? '模拟考成绩' : '练习完成'} onBack={() => navigate('/quiz')} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 pt-2 pb-10 text-center">
+          {isMock ? (
+            <>
+              <div className="flex size-20 items-center justify-center rounded-full bg-primary-soft text-4xl">🏆</div>
+              <div>
+                <p className="text-5xl font-bold text-primary">
+                  {scorePct ?? '—'}
+                  <span className="text-xl">分</span>
+                </p>
+                <p className="mt-1 text-sm text-ink-2">
+                  客观题答对 {summary.right} / {objectiveTotal}
+                  {subjectiveTotal > 0 ? ` · 主观题 ${subjectiveTotal} 道（自评：记得 ${summary.remember} · 模糊 ${summary.fuzzy} · 忘了 ${summary.forgot}）` : ''}
+                </p>
+                <p className="mt-1 text-xs text-ink-3">
+                  共 {session.questionIds.length} 题 · 用时 {mmss(Math.min(usedSec, session.timeLimitSec ?? usedSec))}
+                  {session.timeLimitSec ? ` / 限时 ${mmss(session.timeLimitSec)}` : ''}
+                </p>
+              </div>
+              <div className="w-full rounded-[20px] bg-surface p-4 text-left shadow-[var(--shadow-card)]">
+                <p className="mb-2.5 text-sm font-bold text-ink">章节表现（正确率低的排前面，优先复习）</p>
+                <div className="grid gap-3">
+                  {chaptersRanked.map(([cid, st]) => {
+                    const ch = getChapter(cid)
+                    const pct = st.total > 0 ? st.right / st.total : 0
+                    const barColor = pct >= 0.6 ? 'bg-primary' : pct >= 0.3 ? 'bg-warning' : 'bg-error'
+                    return (
+                      <div key={cid}>
+                        <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                          <span className="font-medium text-ink">{ch?.title ?? cid}</span>
+                          <span className="text-ink-2">
+                            对 {st.right} · 错 {st.wrong} · 共 {st.total}
+                          </span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+                          <div className={`h-full rounded-full ${barColor}`} style={{ width: `${Math.round(pct * 100)}%` }} />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+              <p className="text-xs text-ink-3">答错和自评"忘了"的题已进入错题本，并排入遗忘曲线复习计划</p>
+            </>
+          ) : (
+            <>
+              <div className="flex size-20 items-center justify-center rounded-full bg-primary-soft text-4xl">🎉</div>
+              <h2 className="text-xl font-bold text-ink">本组练习完成！</h2>
+              <div className="grid w-full grid-cols-3 gap-2">
+                <Stat label="答对" value={summary.right} tone="text-primary" />
+                <Stat label="答错" value={summary.wrong} tone="text-error" />
+                <Stat label="未答" value={summary.unanswered} tone="text-ink-2" />
+              </div>
+              {summary.remember + summary.fuzzy + summary.forgot > 0 && (
+                <p className="text-sm text-ink-2">
+                  主观自评：记得 {summary.remember} · 模糊 {summary.fuzzy} · 忘了 {summary.forgot}
+                </p>
+              )}
+              <p className="text-xs text-ink-3">答错和自评"忘了"的题已进入错题本，并排入遗忘曲线复习计划</p>
+            </>
           )}
-          <p className="text-xs text-ink-3">答错和自评"忘了"的题已进入错题本，并排入遗忘曲线复习计划</p>
           <Button block onClick={() => navigate('/quiz')}>
             返回刷题
           </Button>
@@ -214,6 +316,16 @@ export default function QuizSessionPage() {
 
   // ───────── 选项渲染辅助 ─────────
   const correctSet = new Set(Array.isArray(q.answer) ? (q.answer as string[]) : [])
+  const remainSec = session.timeLimitSec
+    ? Math.max(0, Math.ceil((session.startedAt + session.timeLimitSec * 1000 - Date.now()) / 1000))
+    : null
+
+  async function toggleFav() {
+    const next = !fav
+    await repo.updateQuestionState(q!.id, { favorite: next })
+    setFav(next)
+    toast(next ? '已收藏这道题' : '已取消收藏')
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-4 pb-4">
@@ -232,13 +344,33 @@ export default function QuizSessionPage() {
       />
 
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-sm text-ink-2">
+        <p className="shrink-0 text-sm text-ink-2">
           第 <span className="font-bold text-ink">{index + 1}</span> / {total} 题
         </p>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
+          {remainSec !== null && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                remainSec <= 60 ? 'bg-error-soft text-error' : 'bg-primary-soft text-primary'
+              }`}
+            >
+              <Timer size={13} /> {mmss(remainSec)}
+            </span>
+          )}
           <Pill tone="lavender">{TYPE_LABEL[q.type]}</Pill>
           {isDemoQuestion(q) && <Pill tone="neutral">示例</Pill>}
           {q.tags?.includes('口腔重点') && <Pill tone="pink">口腔重点</Pill>}
+          <button
+            type="button"
+            aria-label={fav ? '取消收藏这道题' : '收藏这道题'}
+            aria-pressed={fav}
+            onClick={toggleFav}
+            className={`flex size-8 items-center justify-center rounded-full ${
+              fav ? 'bg-cream/80 text-warning' : 'bg-surface text-ink-3 shadow-[var(--shadow-card)]'
+            }`}
+          >
+            <Star size={16} style={fav ? { fill: 'var(--color-warning)' } : undefined} />
+          </button>
         </div>
       </div>
 

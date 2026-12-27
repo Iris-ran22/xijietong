@@ -63,9 +63,18 @@ export default function QuizPage() {
       startSession('random', '随机练习', shuffle(ALL_QUESTIONS))
       return
     }
-    const label = MODES.find((m) => m.key === key)?.title ?? ''
-    if (key === 'daily') toast(`「${label}」会在 S3.2 随复习计划上线`)
-    else toast(`「${label}」会在下一步 S2.4 上线`)
+    if (key === 'daily') {
+      toast('「每日一练」会在 S3.2 随复习计划上线')
+      return
+    }
+    const routes: Partial<Record<ModeKey, string>> = {
+      wrong: '/quiz/wrong',
+      favorite: '/quiz/favorites',
+      mock: '/quiz/mock',
+      study: '/quiz/study',
+    }
+    const to = routes[key]
+    if (to) navigate(to)
   }
 
   const onlyDemo = ALL_QUESTIONS.every(isDemoQuestion)
