@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarHeart, ChartColumn, ChevronRight, DatabaseBackup, Info, Settings, Smartphone } from 'lucide-react'
+import { CalendarHeart, ChartColumn, ChevronRight, Info, Settings, Smartphone } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
 import * as repo from '../db/repositories'
 import type { SettingsRecord } from '../db/schema'
@@ -9,12 +9,11 @@ import { diffDays, toDateKey } from '../lib/dates'
 const ITEMS = [
   { Icon: ChartColumn, title: '学习统计', desc: '正确率、各章掌握度、专注时长、打卡记录', tone: 'bg-sky/70', to: '/stats' },
   { Icon: Settings, title: '学习设置', desc: '昵称、考试日期、每日上限、打卡目标、提醒时间', tone: 'bg-lavender/60', to: '/settings' },
-  { Icon: DatabaseBackup, title: '数据备份与恢复', desc: '导出 / 导入学习记录，换手机不丢', tone: 'bg-mint/70', to: '/backup' },
   { Icon: Smartphone, title: '安装到手机', desc: '安卓、iPhone 添加到主屏幕的步骤', tone: 'bg-pink/70', to: '/install' },
   { Icon: Info, title: '关于系解通', desc: '内容来源、开源模型署名、免责声明', tone: 'bg-cream/80', to: '/about' },
 ] as const
 
-// 我的：个人卡 + 统计/设置/备份/安装/关于 入口
+// 我的：个人卡 + 统计/设置/安装/关于 入口
 export default function MePage() {
   const [settings, setSettings] = useState<SettingsRecord | null>(null)
 

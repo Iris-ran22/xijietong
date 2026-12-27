@@ -18,7 +18,6 @@ import CheckinPage from './pages/CheckinPage'
 import PomodoroPage from './pages/PomodoroPage'
 import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/SettingsPage'
-import BackupPage from './pages/BackupPage'
 import InstallGuidePage from './pages/InstallGuidePage'
 import AboutPage from './pages/AboutPage'
 
@@ -52,9 +51,8 @@ export default function App() {
         <Route path="/pomodoro" element={<PomodoroPage />} />
         {/* 学习统计 */}
         <Route path="/stats" element={<StatsPage />} />
-        {/* 我的 → 设置 / 备份 / 安装教程 / 关于 */}
+        {/* 我的 → 设置 / 安装教程 / 关于 */}
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/backup" element={<BackupPage />} />
         <Route path="/install" element={<InstallGuidePage />} />
         <Route path="/about" element={<AboutPage />} />
         {/* 组件预览页：只在开发环境存在 */}

@@ -34,7 +34,7 @@ export function getDB(): Promise<IDBPDatabase<XjtDB>> {
   return dbPromise
 }
 
-/** 关闭连接（下次调用 getDB 会重新打开；测试与备份前使用） */
+/** 关闭连接（下次调用 getDB 会重新打开；测试时使用） */
 export async function closeDB(): Promise<void> {
   if (dbPromise) {
     const db = await dbPromise
@@ -43,13 +43,13 @@ export async function closeDB(): Promise<void> {
   }
 }
 
-/** 删除整个数据库（仅测试/重置用，正式数据请先备份） */
+/** 删除整个数据库（仅测试/重置用） */
 export async function deleteAppDB(): Promise<void> {
   await closeDB()
   await deleteDB(DB_NAME)
 }
 
-/** 导出全部表的数据（备份的底层步骤；S1.5 会在外层加版本号与校验） */
+/** 导出全部表的数据（底层工具，测试用） */
 export async function exportAll() {
   const db = await getDB()
   const [

@@ -71,7 +71,7 @@ export default function InstallGuidePage() {
         <ul className="grid list-disc gap-1.5 pl-5 text-[13px] leading-relaxed text-ink-2">
           <li>微信/QQ 里直接打开链接功能不全，请点右上角「在浏览器打开」或复制链接到浏览器。</li>
           <li>学习记录存在当前手机、当前浏览器里：手机上固定用桌面那个「系解通」图标进入，不要换浏览器混着用。</li>
-          <li>换手机或清理浏览器数据前，到「我的 → 数据备份与恢复」导出一份备份。</li>
+          <li>学习记录只保存在这台手机上：清理浏览器数据或换手机后会丢失，请留意不要误清浏览器数据。</li>
           <li>iPhone 必须"添加到主屏幕"后才能离线使用；安卓装好后断网也能打开。</li>
         </ul>
       </Card>

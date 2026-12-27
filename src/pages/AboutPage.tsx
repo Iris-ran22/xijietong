@@ -48,7 +48,7 @@ export default function AboutPage() {
       <Card className="mb-4">
         <h2 className="mb-1.5 text-sm font-bold text-ink">你的数据</h2>
         <p className="text-[13px] leading-relaxed text-ink-2">
-          系解通不注册账号、不联网收集任何信息：学习记录、设置全部只保存在这台手机的浏览器里。换手机前请到「数据备份与恢复」导出备份。
+          系解通不注册账号、不联网收集任何信息：学习记录、设置全部只保存在这台手机的浏览器里，不会上传。也正因如此，清理浏览器数据或换手机后记录无法找回，请留意不要误清浏览器数据。
         </p>
       </Card>
 
