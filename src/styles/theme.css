@@ -30,6 +30,12 @@
   --color-surface: #ffffff;
   --color-line: #efe9e3;
 
+  /* 图表色（统计页用；已用 dataviz 校验脚本校验：明度带/彩度/白底对比度 >=3:1；两档为顺序色阶 ordinal 校验通过）
+     规范：单序列一律用 chart-1；热力图两档用 chart-1-soft → chart-1-deep；未打卡用 line 色做空轨道 */
+  --color-chart-1: #0e9f82;
+  --color-chart-1-soft: #6cc7ae;
+  --color-chart-1-deep: #0e8f75;
+
   /* 字体 */
   --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans",
     "Noto Sans SC", "Microsoft YaHei", sans-serif;
