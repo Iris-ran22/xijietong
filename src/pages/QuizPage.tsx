@@ -112,6 +112,7 @@ export default function QuizPage() {
               <p className="mt-0.5 truncate font-semibold text-ink">{resume.title}</p>
               <p className="mt-0.5 text-xs text-ink-2">
                 已答 {resumeAnswered} / {resume.questionIds.length} 题 · 停在第 {resume.index + 1} 题
+                {resume.timeLimitSec ? ` · ${Math.max(0, Math.ceil((resume.startedAt + resume.timeLimitSec * 1000 - Date.now()) / 1000)) > 0 ? '限时还在计时，继续接着原来剩余时间' : '限时已到，继续后将自动交卷'}` : ''}
               </p>
             </div>
             <Button
