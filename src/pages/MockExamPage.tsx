@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Timer } from 'lucide-react'
 import { Button, Card, TopBar } from '../components/ui'
-import { ALL_QUESTIONS } from '../content'
+import { QUIZ_QUESTIONS } from '../content'
 import { createQuizSession } from '../features/quiz/quizService'
 
-/** 模拟考规则（用户 2026-12-27 指定）：每套抽 25 题，每题 20 秒 */
+/** 模拟考规则（用户 2026-12-27 指定）：每套抽 25 题，限时 1 小时（3600 秒，用户后续调整） */
 export const MOCK_EXAM_SIZE = 25
-export const MOCK_SECONDS_PER_QUESTION = 20
+export const MOCK_EXAM_SECONDS = 3600
 
 function shuffle<T>(list: T[]): T[] {
   const a = [...list]
@@ -25,13 +25,13 @@ function timeText(totalSec: number): string {
   return s === 0 ? `${m} 分钟` : `${m} 分 ${s} 秒`
 }
 
-// 模拟考说明页：每套抽 25 题（不足取全部）打乱 + 每题 20 秒 + 到点自动交卷 + 交卷出分与章节薄弱分析
+// 模拟考说明页：每套抽 25 题（不足取全部）打乱 + 限时 1 小时 + 到点自动交卷 + 交卷出分与章节薄弱分析
 export default function MockExamPage() {
   const navigate = useNavigate()
   const [starting, setStarting] = useState(false)
-  const bankSize = ALL_QUESTIONS.length
+  const bankSize = QUIZ_QUESTIONS.length
   const count = Math.min(MOCK_EXAM_SIZE, bankSize)
-  const totalSec = count * MOCK_SECONDS_PER_QUESTION
+  const totalSec = MOCK_EXAM_SECONDS
 
   async function start() {
     if (count === 0 || starting) return
@@ -39,7 +39,7 @@ export default function MockExamPage() {
     const s = await createQuizSession({
       mode: 'mock',
       title: '模拟考',
-      questions: shuffle(ALL_QUESTIONS).slice(0, MOCK_EXAM_SIZE),
+      questions: shuffle(QUIZ_QUESTIONS).slice(0, MOCK_EXAM_SIZE),
       timeLimitSec: totalSec,
     })
     navigate(`/quiz/session/${s.id}`)
@@ -59,7 +59,7 @@ export default function MockExamPage() {
             {bankSize < MOCK_EXAM_SIZE ? `（当前题库只有 ${bankSize} 题，先取全部；正式题库导入后自动抽 25 题）` : ''}
           </li>
           <li>
-            每题 <span className="font-semibold text-ink">{MOCK_SECONDS_PER_QUESTION} 秒</span>，顶部显示倒计时；
+            整套限时 <span className="font-semibold text-ink">1 小时（60 分钟）</span>，顶部显示倒计时；
             <span className="font-semibold text-ink">时间到自动交卷</span>
           </li>
           <li>作答时不显示答案；交卷后统一出分，并逐题查看答案与解析（和平时练习一致）；中途退出会保留进度可续答</li>

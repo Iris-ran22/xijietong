@@ -28,6 +28,19 @@ export const ALL_CARDS: KnowledgeCard[] = REAL_CARDS.length > 0 ? REAL_CARDS : [
 /** 全部题目：有正式内容用正式的，否则用占位示例 */
 export const ALL_QUESTIONS: Question[] = REAL_QUESTIONS.length > 0 ? REAL_QUESTIONS : [...DEMO_QUESTIONS]
 
+/** 「实物复习 · 看图认结构」图片题：只做直接浏览，不进做题/模拟考/错题/背题题库（用户 2026-12-27 要求） */
+export function isShishiQuestion(q: Pick<Question, 'id' | 'tags'>): boolean {
+  return q.id.startsWith('q-ss-') || !!q.tags?.includes('实物复习')
+}
+
+/** 实物复习看图认结构题（直接看图片 + 结构名单） */
+export function getShishiQuestions(): Question[] {
+  return ALL_QUESTIONS.filter(isShishiQuestion)
+}
+
+/** 做题题库：排除实物复习图片题 */
+export const QUIZ_QUESTIONS: Question[] = ALL_QUESTIONS.filter((q) => !isShishiQuestion(q))
+
 export function isDemoQuestion(q: Pick<Question, 'id'>): boolean {
   return q.id.startsWith('demo-')
 }

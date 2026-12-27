@@ -22,6 +22,7 @@ import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/SettingsPage'
 import InstallGuidePage from './pages/InstallGuidePage'
 import AboutPage from './pages/AboutPage'
+import ShishiReviewPage from './pages/ShishiReviewPage'
 // 3D 查看器体积较大（three.js），按需加载：不打开 3D 页就不下载
 const Anatomy3DPage = lazy(() => import('./pages/Anatomy3DPage'))
 
@@ -41,6 +42,8 @@ export default function App() {
         {/* 知识模块二级页：不带底部导航，有自己的返回顶栏 */}
         <Route path="/knowledge/chapter/:chapterId" element={<ChapterPage />} />
         <Route path="/knowledge/card/:cardId" element={<CardPage />} />
+        {/* 实物复习 · 看图认结构（直接看图片+结构名单，不做题） */}
+        <Route path="/shishi" element={<ShishiReviewPage />} />
         {/* 第二期：3D 人体模型查看器（S6.3） */}
         <Route
           path="/anatomy3d"

@@ -2,16 +2,16 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen } from 'lucide-react'
 import { Card, EmptyState, Pill, TopBar } from '../components/ui'
-import { ALL_QUESTIONS, CHAPTERS, getCard, isDemoQuestion } from '../content'
+import { CHAPTERS, QUIZ_QUESTIONS, getCard, isDemoQuestion } from '../content'
 import { describeAnswer } from '../lib/quizLogic'
 import { TYPE_LABEL } from '../features/quiz/labels'
 
 // 背题模式：先看题目、答案和解析（不判分），适合考前快速过一遍
 export default function StudyPage() {
   const [chapter, setChapter] = useState<string>('all')
-  const chaptersWithQ = useMemo(() => CHAPTERS.filter((c) => ALL_QUESTIONS.some((q) => q.chapter === c.id)), [])
+  const chaptersWithQ = useMemo(() => CHAPTERS.filter((c) => QUIZ_QUESTIONS.some((q) => q.chapter === c.id)), [])
   const list = useMemo(
-    () => (chapter === 'all' ? ALL_QUESTIONS : ALL_QUESTIONS.filter((q) => q.chapter === chapter)),
+    () => (chapter === 'all' ? QUIZ_QUESTIONS : QUIZ_QUESTIONS.filter((q) => q.chapter === chapter)),
     [chapter],
   )
 

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Brain, CalendarHeart, ChevronRight, ClipboardList, ListChecks, Play, Shuffle, Star, Timer, Trash2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Brain, CalendarHeart, ChevronRight, ClipboardList, Images, ListChecks, Play, Shuffle, Star, Timer, Trash2 } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
 import { BottomSheet, Button, Card, Pill, toast } from '../components/ui'
-import { ALL_QUESTIONS, CHAPTERS, getQuestionsByChapter, isDemoQuestion } from '../content'
+import { CHAPTERS, QUIZ_QUESTIONS, getShishiQuestions, isDemoQuestion } from '../content'
 import type { Question } from '../content/types'
 import * as repo from '../db/repositories'
 import type { QuizSessionRecord } from '../db/schema'
@@ -60,7 +60,7 @@ export default function QuizPage() {
       return
     }
     if (key === 'random') {
-      startSession('random', '随机练习', shuffle(ALL_QUESTIONS))
+      startSession('random', '随机练习', shuffle(QUIZ_QUESTIONS))
       return
     }
     if (key === 'daily') {
@@ -77,12 +77,32 @@ export default function QuizPage() {
     if (to) navigate(to)
   }
 
-  const onlyDemo = ALL_QUESTIONS.every(isDemoQuestion)
+  const onlyDemo = QUIZ_QUESTIONS.every(isDemoQuestion)
+  const shishiCount = getShishiQuestions().length
   const resumeAnswered = resume ? resume.questionIds.filter((id) => getStoredAnswer(resume, id).submitted).length : 0
 
   return (
     <>
       <PageHeader title="刷题" subtitle="刷题 · 交卷看解析 · 错题本" />
+
+      <Link to="/shishi" className="mb-4 block">
+        <Card accent="coral">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-coral/60 text-ink">
+                <Images size={20} />
+              </span>
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 font-semibold text-ink">
+                  实物复习 · 看图认结构 <Pill tone="coral">{shishiCount} 张</Pill>
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-ink-2">老师实物复习幻灯片：直接看标本图 + 结构名单，不用做题、不用填空</p>
+              </div>
+            </div>
+            <ChevronRight size={18} className="shrink-0 text-ink-3" />
+          </div>
+        </Card>
+      </Link>
 
       {resume && (
         <Card accent="mint" className="mb-4">
@@ -145,7 +165,7 @@ export default function QuizPage() {
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="选择章节">
         <ul className="grid gap-2 pb-2">
           {CHAPTERS.map((ch) => {
-            const qs = getQuestionsByChapter(ch.id)
+            const qs = QUIZ_QUESTIONS.filter((q) => q.chapter === ch.id)
             return (
               <li key={ch.id}>
                 <button

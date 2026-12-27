@@ -10,6 +10,8 @@ import type { QuizSessionRecord, SelfRating } from '../db/schema'
 import {
   finalizeQuiz,
   getStoredAnswer,
+  rateSubjective,
+  revealSubjectiveAnswer,
   submitObjective,
   recordSubjectiveRating,
   summarizeSession,
@@ -379,6 +381,26 @@ export default function QuizSessionPage() {
     }
   }
 
+  /** 简答题：直接看答案（不做自评也能先看，看完可以马上自评） */
+  async function revealShortAnswer() {
+    if (!sessionRef.current || !q || busyRef.current) return
+    busyRef.current = true
+    try {
+      const next = await revealSubjectiveAnswer(sessionRef.current, q, { text }, Date.now())
+      sessionRef.current = next
+      setSession(next)
+    } finally {
+      busyRef.current = false
+    }
+  }
+
+  async function rateShortAnswer(rating: SelfRating) {
+    if (!sessionRef.current || !q) return
+    const next = await rateSubjective(sessionRef.current, q, rating, 0)
+    sessionRef.current = next
+    setSession(next)
+  }
+
   async function toggleFav() {
     const next = !fav
     await repo.updateQuestionState(q!.id, { favorite: next })
@@ -535,18 +557,33 @@ export default function QuizSessionPage() {
 
       {q.type === 'blank' && stored.submitted && <ReviewCard index={index} q={q} answer={stored} />}
 
-      {subjective && (
-        <textarea
-          value={text}
-          onChange={(e) => handleText(e.target.value)}
-          rows={q.type === 'term' ? 4 : 5}
-          placeholder="先自己默写/写要点（选填），交卷后对照答案自评"
-          aria-label="自我默写"
-          className="w-full resize-none rounded-2xl border-[1.5px] border-line bg-surface p-4 text-[15px] leading-relaxed text-ink outline-none placeholder:text-ink-3 focus:border-primary"
-        />
+      {subjective && !stored.submitted && (
+        <div className="grid gap-2.5">
+          <textarea
+            value={text}
+            onChange={(e) => handleText(e.target.value)}
+            rows={q.type === 'term' ? 4 : 5}
+            placeholder={q.type === 'short' ? '先自己默写/写要点（选填），写不出也可以点下面「直接看答案」' : '先自己默写/写要点（选填），交卷后对照答案自评'}
+            aria-label="自我默写"
+            className="w-full resize-none rounded-2xl border-[1.5px] border-line bg-surface p-4 text-[15px] leading-relaxed text-ink outline-none placeholder:text-ink-3 focus:border-primary"
+          />
+          {q.type === 'short' && (
+            <button
+              type="button"
+              onClick={() => void revealShortAnswer()}
+              className="flex h-12 items-center justify-center rounded-2xl bg-primary-soft text-[15px] font-semibold text-primary transition-transform active:scale-[0.98]"
+            >
+              直接看答案
+            </button>
+          )}
+        </div>
       )}
 
-      {q.type !== 'blank' && (
+      {subjective && stored.submitted && (
+        <ReviewCard index={index} q={q} answer={stored} onRate={(r) => void rateShortAnswer(r)} />
+      )}
+
+      {q.type !== 'blank' && !(subjective && stored.submitted) && (
         <p className="mt-3 text-center text-xs leading-relaxed text-ink-3">做题时不显示答案和解析；全部做完后点「交卷」，再一起看答案与解析</p>
       )}
 
