@@ -202,21 +202,21 @@ function classifySense(n: string): LayerId {
 }
 
 export const MODEL_PACKAGES: ModelPackage[] = [
-  { id: 'skull', tab: '颅骨·颌面', title: '颅骨与颌面', subtitle: '颅骨 23 块 · 下颌骨 · 听小骨 · 恒牙 28 颗 · 鼻软骨', file: 'models/skull.glb', sizeText: '1.4 MB', layers: SKULL_LAYERS, classify: classifySkull },
-  { id: 'heart', tab: '心脏', title: '心脏与大血管根部', subtitle: '四腔 · 四个瓣膜 · 乳头肌 · 冠状动脉 · 升主动脉与主动脉弓 · 肺动脉干 · 上/下腔静脉', file: 'models/heart.glb', sizeText: '0.7 MB', layers: HEART_LAYERS, classify: classifyHeart },
-  { id: 'brain', tab: '脑', title: '脑', subtitle: '大脑皮质脑回脑沟 · 基底核 · 丘脑与下丘脑 · 脑干 · 小脑 · 脑室与脑膜', file: 'models/brain.glb', sizeText: '4.0 MB', layers: BRAIN_LAYERS, classify: classifyBrain },
-  { id: 'viscera', tab: '内脏·内分泌', title: '内脏与内分泌', subtitle: '消化管与消化腺 · 呼吸道与肺 · 肾与膀胱 · 男性生殖 · 甲状腺/肾上腺/垂体等', file: 'models/viscera.glb', sizeText: '3.3 MB', layers: VISCERA_LAYERS, classify: classifyViscera },
-  { id: 'trunk', tab: '脊柱·胸廓', title: '脊柱、胸廓与喉软骨', subtitle: '椎骨与骶尾 · 椎间盘与韧带 · 肋与胸骨 · 喉软骨', file: 'models/trunk.glb', sizeText: '2.9 MB', layers: TRUNK_LAYERS, classify: classifyTrunk },
-  { id: 'limbs', tab: '四肢骨', title: '四肢骨与骨盆', subtitle: '肩带与上肢骨 · 髋骨、股骨、胫腓骨与足骨', file: 'models/limbs.glb', sizeText: '2.5 MB', layers: LIMB_LAYERS, classify: classifyLimb },
-  { id: 'muscle_headneck', tab: '头颈肌', title: '头颈肌', subtitle: '眼外肌 · 面肌 · 咀嚼肌 · 舌肌与咽肌 · 喉肌 · 颈肌与颈筋膜', file: 'models/muscle_headneck.glb', sizeText: '2.4 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
-  { id: 'muscle_trunk', tab: '躯干肌', title: '躯干肌', subtitle: '背肌 · 胸肌 · 膈 · 腹肌与腹直肌鞘 · 盆底与会阴肌', file: 'models/muscle_trunk.glb', sizeText: '7.7 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
-  { id: 'muscle_upper', tab: '上肢肌', title: '上肢肌', subtitle: '肩肌 · 臂肌 · 前臂肌 · 手肌 · 腱鞘与滑膜囊', file: 'models/muscle_upper.glb', sizeText: '3.2 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
-  { id: 'muscle_lower', tab: '下肢肌', title: '下肢肌', subtitle: '髋肌 · 大腿肌 · 小腿肌 · 足肌 · 腱鞘与滑膜囊', file: 'models/muscle_lower.glb', sizeText: '5.5 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
-  { id: 'arteries', tab: '动脉', title: '全身动脉', subtitle: '颈总/颈内外动脉 · 主动脉及其分支 · 四肢动脉', file: 'models/arteries.glb', sizeText: '3.6 MB', layers: ARTERY_LAYERS, classify: classifyArtery },
-  { id: 'veins', tab: '静脉', title: '全身静脉', subtitle: '上、下腔静脉系 · 头颈与四肢静脉 · 盆腔静脉', file: 'models/veins.glb', sizeText: '2.3 MB', layers: VEIN_LAYERS, classify: classifyVein },
-  { id: 'spinal_nerves', tab: '脊髓·脊神经', title: '脊髓与脊神经', subtitle: '脊髓灰白质与传导束 · 脊神经根 · 颈丛、臂丛、腰丛、骶丛及分支', file: 'models/spinal_nerves.glb', sizeText: '2.0 MB', layers: SPINAL_LAYERS, classify: classifySpinal },
-  { id: 'cranial_autonomic', tab: '脑神经·自主', title: '脑神经与自主神经', subtitle: '12 对脑神经及分支（三叉、面、迷走等）· 脑神经核 · 交感干与内脏神经', file: 'models/cranial_autonomic.glb', sizeText: '1.3 MB', layers: CRANIAL_LAYERS, classify: classifyCranial },
-  { id: 'sense_eye_ear', tab: '视器·耳', title: '视器与耳', subtitle: '眼球壁与内容物 · 眼副器（泪器、眼睑）· 鼓膜、鼓室与内耳', file: 'models/sense_eye_ear.glb', sizeText: '0.5 MB', layers: SENSE_LAYERS, classify: classifySense },
+  { id: 'skull', tab: '颅骨·颌面', title: '颅骨与颌面', subtitle: '颅骨 23 块 · 下颌骨 · 听小骨 · 恒牙 28 颗 · 鼻软骨', file: 'models/skull.glb', sizeText: '1.1 MB', layers: SKULL_LAYERS, classify: classifySkull },
+  { id: 'heart', tab: '心脏', title: '心脏与大血管根部', subtitle: '四腔 · 四个瓣膜 · 乳头肌 · 冠状动脉 · 升主动脉与主动脉弓 · 肺动脉干 · 上/下腔静脉', file: 'models/heart.glb', sizeText: '0.4 MB', layers: HEART_LAYERS, classify: classifyHeart },
+  { id: 'brain', tab: '脑', title: '脑', subtitle: '大脑皮质脑回脑沟 · 基底核 · 丘脑与下丘脑 · 脑干 · 小脑 · 脑室与脑膜', file: 'models/brain.glb', sizeText: '3.3 MB', layers: BRAIN_LAYERS, classify: classifyBrain },
+  { id: 'viscera', tab: '内脏·内分泌', title: '内脏与内分泌', subtitle: '消化管与消化腺 · 呼吸道与肺 · 肾与膀胱 · 男性生殖 · 甲状腺/肾上腺/垂体等', file: 'models/viscera.glb', sizeText: '2.7 MB', layers: VISCERA_LAYERS, classify: classifyViscera },
+  { id: 'trunk', tab: '脊柱·胸廓', title: '脊柱、胸廓与喉软骨', subtitle: '椎骨与骶尾 · 椎间盘与韧带 · 肋与胸骨 · 喉软骨', file: 'models/trunk.glb', sizeText: '2.4 MB', layers: TRUNK_LAYERS, classify: classifyTrunk },
+  { id: 'limbs', tab: '四肢骨', title: '四肢骨与骨盆', subtitle: '肩带与上肢骨 · 髋骨、股骨、胫腓骨与足骨', file: 'models/limbs.glb', sizeText: '2.0 MB', layers: LIMB_LAYERS, classify: classifyLimb },
+  { id: 'muscle_headneck', tab: '头颈肌', title: '头颈肌', subtitle: '眼外肌 · 面肌 · 咀嚼肌 · 舌肌与咽肌 · 喉肌 · 颈肌与颈筋膜', file: 'models/muscle_headneck.glb', sizeText: '1.8 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
+  { id: 'muscle_trunk', tab: '躯干肌', title: '躯干肌', subtitle: '背肌 · 胸肌 · 膈 · 腹肌与腹直肌鞘 · 盆底与会阴肌', file: 'models/muscle_trunk.glb', sizeText: '5.8 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
+  { id: 'muscle_upper', tab: '上肢肌', title: '上肢肌', subtitle: '肩肌 · 臂肌 · 前臂肌 · 手肌 · 腱鞘与滑膜囊', file: 'models/muscle_upper.glb', sizeText: '2.4 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
+  { id: 'muscle_lower', tab: '下肢肌', title: '下肢肌', subtitle: '髋肌 · 大腿肌 · 小腿肌 · 足肌 · 腱鞘与滑膜囊', file: 'models/muscle_lower.glb', sizeText: '4.2 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
+  { id: 'arteries', tab: '动脉', title: '全身动脉', subtitle: '颈总/颈内外动脉 · 主动脉及其分支 · 四肢动脉', file: 'models/arteries.glb', sizeText: '2.9 MB', layers: ARTERY_LAYERS, classify: classifyArtery },
+  { id: 'veins', tab: '静脉', title: '全身静脉', subtitle: '上、下腔静脉系 · 头颈与四肢静脉 · 盆腔静脉', file: 'models/veins.glb', sizeText: '1.8 MB', layers: VEIN_LAYERS, classify: classifyVein },
+  { id: 'spinal_nerves', tab: '脊髓·脊神经', title: '脊髓与脊神经', subtitle: '脊髓灰白质与传导束 · 脊神经根 · 颈丛、臂丛、腰丛、骶丛及分支', file: 'models/spinal_nerves.glb', sizeText: '1.6 MB', layers: SPINAL_LAYERS, classify: classifySpinal },
+  { id: 'cranial_autonomic', tab: '脑神经·自主', title: '脑神经与自主神经', subtitle: '12 对脑神经及分支（三叉、面、迷走等）· 脑神经核 · 交感干与内脏神经', file: 'models/cranial_autonomic.glb', sizeText: '1.0 MB', layers: CRANIAL_LAYERS, classify: classifyCranial },
+  { id: 'sense_eye_ear', tab: '视器·耳', title: '视器与耳', subtitle: '眼球壁与内容物 · 眼副器（泪器、眼睑）· 鼓膜、鼓室与内耳', file: 'models/sense_eye_ear.glb', sizeText: '0.4 MB', layers: SENSE_LAYERS, classify: classifySense },
 ]
 
 /** 模型页与「关于」页必须显示的署名（CC BY-SA 4.0） */

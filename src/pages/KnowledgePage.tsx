@@ -5,15 +5,51 @@ import PageHeader from '../components/layout/PageHeader'
 import { Card, EmptyState, Pill } from '../components/ui'
 import { ALL_CARDS, CHAPTERS, getCardsByChapter, getChapter, getSection, isDemoCard, searchCards } from '../content'
 import { useKnowledgeState } from '../features/knowledge/useKnowledgeState'
+import { loadStructureIndex } from '../features/anatomy3d/structureMatch'
+import { MODEL_PACKAGES } from '../features/anatomy3d/modelRegistry'
 
 // 知识首页：搜索 + 章节目录（每章带掌握进度条）
 export default function KnowledgePage() {
   const [query, setQuery] = useState('')
+  const [structHits, setStructHits] = useState<{ pkg: string; node: string; zh: string }[]>([])
   const { states, load } = useKnowledgeState()
 
   useEffect(() => {
     load()
   }, [load])
+
+  // 搜索时同时查 3D 模型里的结构名（中文/候选名）
+  useEffect(() => {
+    const q = query.trim()
+    if (!q) {
+      setStructHits([])
+      return
+    }
+    let alive = true
+    loadStructureIndex().then((idx) => {
+      if (!alive) return
+      const seen = new Set<string>()
+      const out: { pkg: string; node: string; zh: string }[] = []
+      const keys = Object.keys(idx)
+        .filter((key) => key.includes(q) || (q.length >= 2 && q.includes(key)))
+        .sort((a, b) => Number(b === q) - Number(a === q) || b.length - a.length)
+      for (const key of keys) {
+        for (const [pkg, node, zh] of idx[key]) {
+          if (!MODEL_PACKAGES.some((m) => m.id === pkg)) continue
+          const kk = pkg + '|' + node
+          if (seen.has(kk)) continue
+          seen.add(kk)
+          out.push({ pkg, node, zh })
+          if (out.length >= 10) break
+        }
+        if (out.length >= 10) break
+      }
+      setStructHits(out)
+    })
+    return () => {
+      alive = false
+    }
+  }, [query])
 
   const results = useMemo(() => searchCards(query), [query])
   const searching = query.trim().length > 0
@@ -23,7 +59,12 @@ export default function KnowledgePage() {
     <>
       <PageHeader title="知识" subtitle="知识点 · 口诀 · 五大记忆视角" />
 
-      <Link to="/anatomy3d" className="mb-3 block">
+      <Link
+        to="/anatomy3d"
+        className="mb-3 block"
+        onMouseEnter={() => void import('./Anatomy3DPage')}
+        onTouchStart={() => void import('./Anatomy3DPage')}
+      >
         <Card accent="lavender">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -64,10 +105,33 @@ export default function KnowledgePage() {
       </div>
 
       {searching ? (
-        results.length > 0 ? (
+        results.length > 0 || structHits.length > 0 ? (
           <div className="grid gap-3">
-            <p className="text-xs text-ink-3">找到 {results.length} 张知识卡</p>
-            {results.map((card) => {
+            {structHits.length > 0 && (
+              <div className="grid gap-2">
+                <p className="text-xs font-semibold text-ink-2">3D 模型中的相关结构（{structHits.length}）· 点开看它在模型中的位置</p>
+                {structHits.map((h) => (
+                  <div key={h.pkg + h.node} className="flex items-center gap-2 rounded-2xl bg-surface px-3 py-2 shadow-[var(--shadow-card)]">
+                    <Link to={`/anatomy3d?pkg=${h.pkg}&node=${encodeURIComponent(h.node)}`} className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-lavender/50 text-ink">
+                        <Box size={15} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-[15px] font-semibold text-ink">{h.zh}</span>
+                        <span className="block text-[11px] text-ink-3">看它在 3D 模型中的位置</span>
+                      </span>
+                    </Link>
+                    <Link to={`/anatomy3d?pkg=${h.pkg}&node=${encodeURIComponent(h.node)}&isolate=1`} className="flex h-9 shrink-0 items-center rounded-full bg-primary-soft px-3 text-xs font-semibold text-primary active:scale-95">
+                      只看它
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+            {results.length > 0 && (
+              <>
+                <p className="text-xs text-ink-3">找到 {results.length} 张知识卡</p>
+                {results.map((card) => {
               const ch = getChapter(card.chapter)
               const sec = getSection(card.chapter, card.section)
               return (
@@ -89,10 +153,12 @@ export default function KnowledgePage() {
                   </Card>
                 </Link>
               )
-            })}
+                })}
+              </>
+            )}
           </div>
         ) : (
-          <EmptyState emoji="🔍" title="没有找到相关内容" description="换个关键词试试；正式知识点会在 S5 导入" />
+          <EmptyState emoji="🔍" title="没有找到相关内容" description="换个关键词试试（可搜知识点、口诀或部位名，如：下颌骨、二尖瓣）" />
         )
       ) : (
         <>

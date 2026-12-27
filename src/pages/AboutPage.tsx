@@ -13,8 +13,21 @@ export default function AboutPage() {
           🦷
         </div>
         <h1 className="mt-2 text-xl font-bold text-ink">系解通</h1>
-        <p className="text-xs text-ink-2">系统解剖学复习助手 · v0.6.0</p>
+        <p className="text-xs text-ink-2">系统解剖学复习助手 · v0.7.0</p>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-2">刷题 · 知识点 · 口诀 · 打卡 · 番茄钟 · 遗忘曲线复习计划</p>
+      </Card>
+
+      <Card className="mb-4 !bg-pink/25">
+        <h2 className="mb-1.5 text-sm font-bold text-ink">作者</h2>
+        <p className="text-[14px] leading-relaxed text-ink">
+          <span className="font-semibold">李苒</span> · 杭州医学院口腔存济学院 2604班
+        </p>
+        <p className="mt-1 text-[13px] leading-relaxed text-ink-2">
+          微信号：<span className="font-semibold text-ink select-all">RRomantic_Iris</span>
+        </p>
+        <p className="mt-1 text-[13px] leading-relaxed text-ink-2">
+          使用中有任何建议、需求或内容补充，欢迎加微信联系我补足。
+        </p>
       </Card>
 
       <Card className="mb-4">

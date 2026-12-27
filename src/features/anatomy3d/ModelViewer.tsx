@@ -143,28 +143,36 @@ function Scene({ url, aliases, layers, classify, visible, isolate, ghost, select
   }, [selected, items, layers, ghost, isolate])
 
   // 单独看（isolate）：把镜头自动对准选中的结构；退出单独模式时恢复初始视角
+  // 带结构参数进入（如从搜索/解析跳来，isolate=false）时也会自动把镜头对准并标出该结构
   const prevIsolate = useRef(false)
+  const didInitFocus = useRef(false)
   useEffect(() => {
     const c = controlsRef.current
     if (!c) return
+    const fit = (it: Item) => {
+      it.mesh.updateWorldMatrix(true, false)
+      it.mesh.geometry.computeBoundingBox()
+      const bb = it.mesh.geometry.boundingBox
+      if (!bb) return
+      const b = bb.clone().applyMatrix4(it.mesh.matrixWorld)
+      const center = b.getCenter(new THREE.Vector3())
+      const r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, bounds.radius * 0.1)
+      const dir = camera.position.clone().sub(c.target)
+      if (dir.lengthSq() < 1e-6) dir.set(0, 0.12, 1)
+      dir.normalize()
+      // 非单独模式下把镜头拉远一点，能看到它周围的结构
+      const mul = isolate && selected ? 4.0 : 5.2
+      c.target.copy(center)
+      camera.position.copy(center.clone().add(dir.multiplyScalar(r * mul)))
+      c.update()
+    }
     if (isolate && selected) {
       const it = items.find((x) => x.name === selected)
-      if (it) {
-        it.mesh.updateWorldMatrix(true, false)
-        it.mesh.geometry.computeBoundingBox()
-        const bb = it.mesh.geometry.boundingBox
-        if (bb) {
-          const b = bb.clone().applyMatrix4(it.mesh.matrixWorld)
-          const center = b.getCenter(new THREE.Vector3())
-          const r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, bounds.radius * 0.1)
-          const dir = camera.position.clone().sub(c.target)
-          if (dir.lengthSq() < 1e-6) dir.set(0, 0.12, 1)
-          dir.normalize()
-          c.target.copy(center)
-          camera.position.copy(center.clone().add(dir.multiplyScalar(r * 4.0)))
-          c.update()
-        }
-      }
+      if (it) fit(it)
+    } else if (!didInitFocus.current && selected) {
+      didInitFocus.current = true
+      const it = items.find((x) => x.name === selected)
+      if (it) fit(it)
     } else if (prevIsolate.current && !isolate) {
       camera.position.copy(defaultPos)
       c.target.set(0, 0, 0)

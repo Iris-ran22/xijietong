@@ -6,9 +6,11 @@ interface Props {
   pkgId: string
   node: string
   aliases: Record<string, string>
+  /** true：同时显示所在部位（其余半透明）+ 高亮它本身；false：只单独显示它 */
+  ghost?: boolean
 }
 
-export default function Question3DViewer({ pkgId, node, aliases }: Props) {
+export default function Question3DViewer({ pkgId, node, aliases, ghost = false }: Props) {
   const pkg = MODEL_PACKAGES.find((p) => p.id === pkgId)
   if (!pkg) return <div className="flex h-full items-center justify-center text-xs text-ink-2">这个结构暂时没有 3D 模型</div>
   return (
@@ -19,7 +21,8 @@ export default function Question3DViewer({ pkgId, node, aliases }: Props) {
       classify={pkg.classify}
       visible={new Set(pkg.layers.map((l) => l.id))}
       selected={node}
-      isolate
+      isolate={!ghost}
+      ghost={ghost}
       onSelect={() => {}}
     />
   )

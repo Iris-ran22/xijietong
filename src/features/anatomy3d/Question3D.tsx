@@ -34,6 +34,8 @@ export default function Question3D({ q }: { q: Question }) {
   const [hits, setHits] = useState<StructureHit[]>([])
   const [idx, setIdx] = useState(0)
   const [labels, setLabels] = useState<LabelsFile | null>(null)
+  // 名词解释：默认同时显示“所在部位（半透明）+ 它本身（高亮）”；其他题型默认单独显示，都可切换
+  const [ghostMode, setGhostMode] = useState(q.type === 'term')
   const openKey = useMiniStore((s) => s.openKey)
   const setOpen = useMiniStore((s) => s.setOpen)
   const key = `q-3d-${q.id}`
@@ -111,7 +113,7 @@ export default function Question3D({ q }: { q: Question }) {
           <div className="h-[200px] overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-lavender/30 via-sky/20 to-mint/25">
             {labels && labels.nodes[hit.node] ? (
               <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-ink-2">正在加载 3D 查看器…</div>}>
-                <Question3DViewer pkgId={pkg.id} node={hit.node} aliases={labels.aliases} />
+                <Question3DViewer pkgId={pkg.id} node={hit.node} aliases={labels.aliases} ghost={ghostMode} />
               </Suspense>
             ) : (
               <div className="flex h-full items-center justify-center text-xs text-ink-2">
@@ -119,8 +121,16 @@ export default function Question3D({ q }: { q: Question }) {
               </div>
             )}
           </div>
+          <div className="mt-2 flex items-center gap-1.5">
+            <div className="flex shrink-0 overflow-hidden rounded-full border border-line bg-surface text-[11px] font-semibold">
+              <button type="button" onClick={() => setGhostMode(true)} className={`h-9 px-2.5 ${ghostMode ? 'bg-lavender/80 text-ink' : 'text-ink-3'}`}>含所在部位</button>
+              <button type="button" onClick={() => setGhostMode(false)} className={`h-9 px-2.5 ${!ghostMode ? 'bg-primary-soft text-primary' : 'text-ink-3'}`}>只看它</button>
+            </div>
+          </div>
           <div className="mt-2 flex items-center justify-between gap-2">
-            <p className="min-w-0 flex-1 text-[11px] leading-relaxed text-ink-3">单指旋转 · 双指缩放 · 已单独显示「{hit.zh}」</p>
+            <p className="min-w-0 flex-1 text-[11px] leading-relaxed text-ink-3">
+              {ghostMode ? `高亮「${hit.zh}」，其余结构半透明（看它在整体中的位置）` : `单指旋转 · 双指缩放 · 已单独显示「${hit.zh}」`}
+            </p>
             <button
               type="button"
               onClick={() => navigate(`/anatomy3d?pkg=${pkg.id}&node=${encodeURIComponent(hit.node)}`)}

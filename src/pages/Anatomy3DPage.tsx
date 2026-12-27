@@ -99,6 +99,40 @@ function findCardForStructure(zh: string) {
   return null
 }
 
+// 加载等待时轮播口诀/知识点，转移注意力
+function LoadingOverlay({ title, sizeText, progress }: { title: string; sizeText: string; progress: number }) {
+  const tips = useMemo(() => {
+    const list = ALL_CARDS.filter((c) => !isDemoCard(c) && c.mnemonic?.口诀).map((c) => ({ title: c.title, text: c.mnemonic.口诀 }))
+    // 简单打乱，避免每次都从同一条开始
+    return list.sort(() => Math.random() - 0.5).slice(0, 12)
+  }, [])
+  const [idx, setIdx] = useState(0)
+  useEffect(() => {
+    if (tips.length < 2) return
+    const t = setInterval(() => setIdx((i) => (i + 1) % tips.length), 4000)
+    return () => clearInterval(t)
+  }, [tips.length])
+  const tip = tips[idx]
+  const pct = Math.round(progress)
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface/85 px-5 backdrop-blur-[2px]">
+      <div className="w-full max-w-[280px] text-center">
+        <p className="text-sm font-bold text-ink">正在加载「{title}」…</p>
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-line">
+          <div className={pct > 2 ? 'h-full rounded-full bg-primary transition-all' : 'h-full w-1/3 animate-pulse rounded-full bg-primary'} style={pct > 2 ? { width: `${pct}%` } : undefined} />
+        </div>
+        <p className="mt-1.5 text-[11px] text-ink-3">{pct > 2 ? `已下载 ${pct}%` : `正在下载模型（${sizeText}），网络慢时请稍等`} · 首次加载后会自动缓存</p>
+      </div>
+      {tip && (
+        <div className="w-full max-w-[300px] rounded-2xl border border-lavender/70 bg-lavender/20 px-3.5 py-3">
+          <p className="text-[11px] font-semibold text-ink-2">等待时记一条口诀 · {tip.title}</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-ink">{tip.text}</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // 每个模型包的标签文件（小、按需加载）缓存
 const labelsCache = new Map<string, Promise<LabelsFile | null>>()
 function loadPkgLabels(pkgId: string): Promise<LabelsFile | null> {
@@ -124,7 +158,7 @@ export default function Anatomy3DPage() {
   const [labels, setLabels] = useState<LabelsFile | null>(null)
   const [labelsFailed, setLabelsFailed] = useState(false)
   const [selected, setSelected] = useState<string | null>(initNode || null)
-  const [isolate, setIsolate] = useState(!!initNode)
+  const [isolate, setIsolate] = useState(params.get('isolate') === '1')
   const [ghost, setGhost] = useState(false)
   const [visible, setVisible] = useState<Set<LayerId>>(() => new Set(initPkg.layers.map((l) => l.id)))
   const [listOpen, setListOpen] = useState(false)
@@ -149,7 +183,7 @@ export default function Anatomy3DPage() {
     }
     if (nd) {
       setSelected(nd)
-      setIsolate(true)
+      setIsolate(params.get('isolate') === '1')
       setGhost(false)
     }
   }, [paramKey, params])
@@ -310,15 +344,8 @@ export default function Anatomy3DPage() {
           )}
         </div>
 
-        {/* 加载进度 */}
-        {active && webgl && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface/70 backdrop-blur-[2px]">
-            <div className="h-1.5 w-40 overflow-hidden rounded-full bg-line">
-              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.max(8, Math.round(progress))}%` }} />
-            </div>
-            <p className="text-xs font-medium text-ink-2">正在加载 3D 模型… {Math.round(progress)}%</p>
-          </div>
-        )}
+        {/* 加载进度 + 口诀轮播 */}
+        {active && webgl && <LoadingOverlay title={pkg.title} sizeText={pkg.sizeText} progress={progress} />}
 
         {/* 操作提示 + 复位按钮 */}
         {webgl && (
