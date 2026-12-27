@@ -10,6 +10,7 @@ import type { QuizSessionRecord, SelfRating } from '../db/schema'
 import {
   finalizeQuiz,
   getStoredAnswer,
+  submitObjective,
   recordSubjectiveRating,
   summarizeSession,
   type SessionSummary,
@@ -321,6 +322,7 @@ export default function QuizSessionPage() {
   if (!q) return <Navigate to="/quiz" replace />
 
   const subjective = q.type === 'term' || q.type === 'short'
+  const stored: StoredAnswer = getStoredAnswer(session, q.id)
   const answeredCount = session.questionIds.filter((id) => isAnsweredDraft(getQuestion(id), getStoredAnswer(session, id))).length
   const remainSec = session.timeLimitSec
     ? Math.max(0, Math.ceil((session.startedAt + session.timeLimitSec * 1000 - Date.now()) / 1000))
@@ -345,6 +347,35 @@ export default function QuizSessionPage() {
   function handleText(v: string) {
     setText(v)
     applyDraft(q!.id, { text: v })
+  }
+
+  /** 填空题：自己输入后提交判分（错了进错题本） */
+  async function handleBlankSubmit() {
+    if (!sessionRef.current || !text.trim() || busyRef.current) return
+    busyRef.current = true
+    try {
+      const { session: next } = await submitObjective(sessionRef.current, q!, { text }, 0)
+      sessionRef.current = next
+      setSession(next)
+    } finally {
+      busyRef.current = false
+    }
+  }
+
+  /** 填空题：自测「会 / 不会」——会：直接看答案（按答对记）；不会：看答案并加入错题本（按答错记，排入复习） */
+  async function handleBlankSelf(know: boolean) {
+    if (!sessionRef.current || busyRef.current) return
+    busyRef.current = true
+    try {
+      const { session: next } = await submitObjective(sessionRef.current, q!, {}, 0, Date.now(), {
+        forceCorrect: know,
+        selfReport: know ? 'know' : 'unknown',
+      })
+      sessionRef.current = next
+      setSession(next)
+    } finally {
+      busyRef.current = false
+    }
   }
 
   async function toggleFav() {
@@ -465,15 +496,43 @@ export default function QuizSessionPage() {
         </div>
       )}
 
-      {q.type === 'blank' && (
-        <input
-          value={text}
-          onChange={(e) => handleText(e.target.value)}
-          placeholder="在这里输入你的答案"
-          aria-label="填空答案"
-          className="h-12 w-full rounded-2xl border-[1.5px] border-line bg-surface px-4 text-[15px] text-ink outline-none placeholder:text-ink-3 focus:border-primary"
-        />
+      {q.type === 'blank' && !stored.submitted && (
+        <div className="grid gap-2.5">
+          <div className="flex gap-2">
+            <input
+              value={text}
+              onChange={(e) => handleText(e.target.value)}
+              placeholder="自己填写答案…"
+              aria-label="填空答案"
+              className="h-12 min-w-0 flex-1 rounded-2xl border-[1.5px] border-line bg-surface px-4 text-[15px] text-ink outline-none placeholder:text-ink-3 focus:border-primary"
+            />
+            <Button className="h-12 shrink-0 px-4" disabled={!text.trim()} onClick={handleBlankSubmit}>
+              提交
+            </Button>
+          </div>
+          <p className="text-center text-xs text-ink-3">— 或者先自测，直接看答案 —</p>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => handleBlankSelf(true)}
+              className="flex flex-col items-center rounded-2xl bg-primary-soft px-3 py-2.5 text-primary transition-transform active:scale-[0.98]"
+            >
+              <span className="text-base font-bold">会</span>
+              <span className="text-[11px]">直接看答案与解析</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleBlankSelf(false)}
+              className="flex flex-col items-center rounded-2xl bg-error-soft px-3 py-2.5 text-error transition-transform active:scale-[0.98]"
+            >
+              <span className="text-base font-bold">不会</span>
+              <span className="text-[11px]">看答案，并加入错题本反复练</span>
+            </button>
+          </div>
+        </div>
       )}
+
+      {q.type === 'blank' && stored.submitted && <ReviewCard index={index} q={q} answer={stored} />}
 
       {subjective && (
         <textarea
@@ -486,7 +545,9 @@ export default function QuizSessionPage() {
         />
       )}
 
-      <p className="mt-3 text-center text-xs leading-relaxed text-ink-3">做题时不显示答案和解析；全部做完后点「交卷」，再一起看答案与解析</p>
+      {q.type !== 'blank' && (
+        <p className="mt-3 text-center text-xs leading-relaxed text-ink-3">做题时不显示答案和解析；全部做完后点「交卷」，再一起看答案与解析</p>
+      )}
 
       {/* 底部导航 */}
       <div className="flex-1" />
@@ -646,7 +707,7 @@ function ReviewCard({
           <p>
             你的答案：
             <span className={answer.correct ? 'font-semibold text-primary' : 'font-semibold text-error'}>
-              {answer.text?.trim() ? answer.text : '未答'}
+              {answer.selfReport === 'know' ? '自测：会' : answer.selfReport === 'unknown' ? '自测：不会' : answer.text?.trim() ? answer.text : '未答'}
             </span>
           </p>
           <p className="mt-0.5">

@@ -2,7 +2,7 @@
 // 界面层（答题页、错题本、复习流程）都通过这里读写，保证"刷题 ↔ 知识 ↔ 复习计划"联动一致。
 import type { Question } from '../../content/types'
 import { getQuestion } from '../../content'
-import { applyResultToState, gradeQuestion, type GradeResult, type UserAnswer } from '../../lib/quizLogic'
+import { applyResultToState, describeAnswer, gradeQuestion, type GradeResult, type UserAnswer } from '../../lib/quizLogic'
 import { applyAnswer, applyRating, createSchedule } from '../../lib/scheduler'
 import { toDateKey } from '../../lib/dates'
 import type { QuizSessionRecord, ScheduleRecord, SelfRating } from '../../db/schema'
@@ -25,6 +25,8 @@ export interface StoredAnswer {
   /** 填空：命中 / 漏掉的关键词 */
   keywordHit?: string[]
   keywordMiss?: string[]
+  /** 填空自测：会（直接看答案）/ 不会（看答案并加入错题本） */
+  selfReport?: 'know' | 'unknown'
 }
 
 export function getStoredAnswer(session: QuizSessionRecord, questionId: string): StoredAnswer {
@@ -108,8 +110,13 @@ export async function submitObjective(
   draft: StoredAnswer,
   durationMs: number,
   now = Date.now(),
+  opts: { forceCorrect?: boolean; selfReport?: 'know' | 'unknown' } = {},
 ): Promise<{ session: QuizSessionRecord; result: GradeResult }> {
-  const result = gradeQuestion(q, buildUserAnswer(q, draft))
+  // 填空题「会 / 不会」自测：不输入直接按自测结果判（会=对，不会=错→进错题本）
+  const result: GradeResult =
+    opts.forceCorrect !== undefined
+      ? { autoGraded: true, correct: opts.forceCorrect, correctDisplay: describeAnswer(q) }
+      : gradeQuestion(q, buildUserAnswer(q, draft))
   const today = toDateKey(now)
   const settings = await repo.getSettings()
 
@@ -132,7 +139,14 @@ export async function submitObjective(
     date: today,
   })
 
-  const stored: StoredAnswer = { ...draft, submitted: true, correct: result.correct, keywordHit: result.keywordHit, keywordMiss: result.keywordMiss }
+  const stored: StoredAnswer = {
+    ...draft,
+    submitted: true,
+    correct: result.correct,
+    keywordHit: result.keywordHit,
+    keywordMiss: result.keywordMiss,
+    ...(opts.selfReport ? { selfReport: opts.selfReport } : {}),
+  }
   const nextSession: QuizSessionRecord = { ...session, answers: { ...session.answers, [q.id]: stored }, updatedAt: now }
   await repo.saveQuizSession(nextSession)
   return { session: nextSession, result }
