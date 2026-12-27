@@ -181,6 +181,11 @@ export default function TodayPage() {
                     )
                   })}
                 </ul>
+                <div className="border-t border-line p-3">
+                  <Button block onClick={() => navigate('/review')}>
+                    <BookOpen size={17} /> 开始翻卡复习（{dueCards.length} 张）
+                  </Button>
+                </div>
               </Card>
             )}
 
