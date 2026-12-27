@@ -1,4 +1,4 @@
-// 系解通 · 3D 查看器（S6.3）：旋转/缩放/平移、点选高亮、分层显隐、搜索定位、复位
+// 系解通 · 3D 查看器（S6.3 起，S6.4 通用化：颅骨 / 心脏 / 脑）：旋转/缩放/平移、点选高亮、分层显隐、搜索定位、复位
 // 技术：three.js + @react-three/fiber + drei OrbitControls + DRACOLoader（解码器放 public/draco/）
 import { forwardRef, Suspense, useEffect, useImperativeHandle, useMemo, useRef, type MutableRefObject } from 'react'
 import { Canvas, useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
-import { layerOfNode, publicUrl, type LayerDef, type LayerId } from './modelRegistry'
+import { publicUrl, type LayerDef, type LayerId } from './modelRegistry'
 
 interface Item {
   mesh: THREE.Mesh
@@ -15,7 +15,7 @@ interface Item {
   layer: LayerId
 }
 
-export interface SkullViewerHandle {
+export interface ModelViewerHandle {
   /** 复位：回到初始正面视角 */
   resetView: () => void
   /** 定位到某个结构：把镜头对准它的中心 */
@@ -27,6 +27,8 @@ interface ViewerProps {
   /** 加载器改名前后的节点名对照：GLTFLoader 清洗后的名字 → 原始节点名（与 labels 键一致） */
   aliases: Record<string, string>
   layers: LayerDef[]
+  /** 节点名 → 分层 */
+  classify: (name: string) => LayerId
   visible: Set<LayerId>
   selected: string | null
   onSelect: (name: string | null) => void
@@ -35,10 +37,10 @@ interface ViewerProps {
 }
 
 interface SceneProps extends ViewerProps {
-  handleRef: MutableRefObject<SkullViewerHandle | null>
+  handleRef: MutableRefObject<ModelViewerHandle | null>
 }
 
-function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<string, string>): Item[] {
+function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<string, string>, classify: (name: string) => LayerId): Item[] {
   scene.updateMatrixWorld(true)
   const colorOf = new Map(layers.map((l) => [l.id, l.color]))
   const items: Item[] = []
@@ -49,7 +51,7 @@ function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<s
     // GLTFLoader 会把原名存在 userData.name（若存在优先用它），否则用别名表反查
     const original = typeof mesh.userData?.name === 'string' ? mesh.userData.name : ''
     const name = original || aliases[loadedName] || loadedName
-    const layer = layerOfNode(name)
+    const layer = classify(name)
     const material = new THREE.MeshStandardMaterial({
       color: colorOf.get(layer) ?? '#F1E4CC',
       roughness: 0.72,
@@ -61,7 +63,7 @@ function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<s
   return items
 }
 
-function Scene({ url, aliases, layers, visible, selected, onSelect, onReady, handleRef }: SceneProps) {
+function Scene({ url, aliases, layers, classify, visible, selected, onSelect, onReady, handleRef }: SceneProps) {
   const { camera, gl } = useThree()
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const gltf = useLoader(GLTFLoader, url, (loader) => {
@@ -70,7 +72,7 @@ function Scene({ url, aliases, layers, visible, selected, onSelect, onReady, han
     loader.setDRACOLoader(draco)
     loader.setCrossOrigin('anonymous')
   })
-  const items = useMemo(() => buildItems(gltf.scene, layers, aliases), [gltf, layers, aliases])
+  const items = useMemo(() => buildItems(gltf.scene, layers, aliases, classify), [gltf, layers, aliases, classify])
 
   const bounds = useMemo(() => {
     const box = new THREE.Box3()
@@ -199,15 +201,15 @@ function Scene({ url, aliases, layers, visible, selected, onSelect, onReady, han
   )
 }
 
-interface SkullViewerProps extends ViewerProps {
+interface ModelViewerProps extends ViewerProps {
   onReady?: (info: { count: number }) => void
 }
 
-const SkullViewer = forwardRef<SkullViewerHandle, SkullViewerProps>(function SkullViewer(
-  { url, aliases, layers, visible, selected, onSelect, onReady },
+const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function ModelViewer(
+  { url, aliases, layers, classify, visible, selected, onSelect, onReady },
   ref,
 ) {
-  const handleRef = useRef<SkullViewerHandle | null>(null)
+  const handleRef = useRef<ModelViewerHandle | null>(null)
   useImperativeHandle(ref, () => ({
     resetView: () => handleRef.current?.resetView(),
     focusNode: (name: string) => handleRef.current?.focusNode(name),
@@ -228,6 +230,7 @@ const SkullViewer = forwardRef<SkullViewerHandle, SkullViewerProps>(function Sku
           url={url}
           aliases={aliases}
           layers={layers}
+          classify={classify}
           visible={visible}
           selected={selected}
           onSelect={onSelect}
@@ -239,4 +242,4 @@ const SkullViewer = forwardRef<SkullViewerHandle, SkullViewerProps>(function Sku
   )
 })
 
-export default SkullViewer
+export default ModelViewer

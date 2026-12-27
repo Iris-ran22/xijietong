@@ -45,7 +45,10 @@ export function getQuestionsBySection(chapterId: string, sectionId: string): Que
 }
 
 export function getQuestionsByKnowledge(knowledgeId: string): Question[] {
-  return ALL_QUESTIONS.filter((q) => q.knowledgeIds?.includes(knowledgeId))
+  // 两种关联都算：题目上的 knowledgeIds 指向知识卡；知识卡上的 linkedQuestions 指向题目（教材知识点卡用后者）
+  const card = getCard(knowledgeId)
+  const linked = new Set(card?.linkedQuestions ?? [])
+  return ALL_QUESTIONS.filter((q) => linked.has(q.id) || q.knowledgeIds?.includes(knowledgeId))
 }
 
 /** 是否为开发期占位示例（界面显示"示例"标签） */

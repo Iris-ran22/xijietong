@@ -36,6 +36,18 @@ export default defineConfig({
         navigateFallback: 'index.html',
         // three.js 3D 模块单独成包（按需加载），允许它进入离线预缓存（默认上限 2MiB）
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // 3D 模型包不预缓存（避免安装体积大），首次查看后存入运行时缓存，之后离线也能看
+        runtimeCaching: [
+          {
+            urlPattern: /\/models\/.*\.glb$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'anatomy-models',
+              expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
     }),
   ],

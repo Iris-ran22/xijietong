@@ -1,22 +1,22 @@
-// 系解通 · 3D 人体模型页（S6.3）
+// 系解通 · 3D 人体模型页（S6.3 起，S6.4 扩展心脏/脑 + 关联知识点/题目/复习计划）
 // 交互：单指旋转、双指缩放/平移、点选高亮 + 结构信息卡、分层显隐、搜索定位、复位
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, List, RotateCcw } from 'lucide-react'
+import { BookOpen, Box, CalendarPlus, List, RotateCcw, SquarePen } from 'lucide-react'
 import { useProgress } from '@react-three/drei'
-import { BottomSheet, Button, Card, Pill, TopBar } from '../components/ui'
-import SkullViewer, { type SkullViewerHandle } from '../features/anatomy3d/SkullViewer'
+import { BottomSheet, Button, Card, Pill, TopBar, toast } from '../components/ui'
+import ModelViewer, { type ModelViewerHandle } from '../features/anatomy3d/ModelViewer'
 import {
   MODEL_ATTRIBUTION,
   MODEL_PACKAGES,
-  SKULL_LAYERS,
-  layerOfNode,
   publicUrl,
   type LabelsFile,
   type LayerId,
+  type ModelPackage,
 } from '../features/anatomy3d/modelRegistry'
-
-const PKG = MODEL_PACKAGES[0]
+import { ALL_CARDS, getCard, getQuestionsByKnowledge, isDemoCard } from '../content'
+import { createQuizSession } from '../features/quiz/quizService'
+import { useKnowledgeState } from '../features/knowledge/useKnowledgeState'
 
 class ViewerErrorBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
   state = { failed: false }
@@ -56,18 +56,68 @@ function supportsWebGL(): boolean {
   }
 }
 
+/** 节点名左右的侧别（.l / .r） */
+function sideOf(name: string): string {
+  if (/\.l(\.\d+)?$/i.test(name)) return '左'
+  if (/\.r(\.\d+)?$/i.test(name)) return '右'
+  return ''
+}
+
+/** 给结构名挑一张最相关的知识点卡（先精确包含，再去掉“后尖/分叉/胸部”等后缀重试） */
+function findCardForStructure(zh: string) {
+  const base = zh.replace(/[（(].*?[)）]/g, '').trim()
+  if (!base) return null
+  const suffixes = [
+    '后尖', '前尖', '隔侧尖', '前半月瓣', '左半月瓣', '右半月瓣', '左冠瓣', '右冠瓣', '无冠瓣',
+    '后乳头肌', '前乳头肌', '隔侧乳头肌', '后静脉', '分叉', '胸部', '腹部', '右后侧支', '室间隔支',
+  ]
+  const candidates = [base]
+  for (const s of suffixes) {
+    if (base.endsWith(s) && base.length - s.length >= 2) candidates.push(base.slice(0, -s.length))
+  }
+  for (const name of candidates) {
+    let bestId: string | null = null
+    let bestScore = 0
+    for (const card of ALL_CARDS) {
+      if (isDemoCard(card)) continue
+      const localText = Object.values(card.local ?? {}).join(' ')
+      const mnem = card.mnemonic ? `${card.mnemonic.口诀} ${(card.mnemonic.逐句解释 ?? []).join(' ')}` : ''
+      const hay = `${card.title} ${card.summary} ${card.holistic} ${card.understanding} ${mnem} ${localText}`
+      let score = 0
+      if (card.title.includes(name)) score = 10
+      else if (hay.includes(name)) {
+        const hits = hay.split(name).length - 1
+        score = 3 + Math.min(hits, 4) + ((card.linkedQuestions?.length ?? 0) > 0 ? 5 : 0) // 提到次数越多、有配套题目的教材卡优先
+      }
+      if (score > bestScore) {
+        bestScore = score
+        bestId = card.id
+      }
+    }
+    if (bestId) return getCard(bestId)
+  }
+  return null
+}
+
 export default function Anatomy3DPage() {
   const navigate = useNavigate()
-  const viewerRef = useRef<SkullViewerHandle | null>(null)
+  const viewerRef = useRef<ModelViewerHandle | null>(null)
+  const { load: loadKnowledge, markNeedReview } = useKnowledgeState()
+  const [pkgId, setPkgId] = useState(MODEL_PACKAGES[0].id)
+  const pkg: ModelPackage = MODEL_PACKAGES.find((p) => p.id === pkgId) ?? MODEL_PACKAGES[0]
   const [labels, setLabels] = useState<LabelsFile | null>(null)
   const [labelsFailed, setLabelsFailed] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
-  const [visible, setVisible] = useState<Set<LayerId>>(() => new Set(SKULL_LAYERS.map((l) => l.id)))
+  const [visible, setVisible] = useState<Set<LayerId>>(() => new Set(MODEL_PACKAGES[0].layers.map((l) => l.id)))
   const [listOpen, setListOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [viewerKey, setViewerKey] = useState(0)
   const [webgl] = useState(supportsWebGL)
   const { active, progress } = useProgress()
+
+  useEffect(() => {
+    loadKnowledge()
+  }, [loadKnowledge])
 
   useEffect(() => {
     let alive = true
@@ -80,6 +130,16 @@ export default function Anatomy3DPage() {
     return () => {
       alive = false
     }
+  }, [])
+
+  const switchPackage = useCallback((id: string) => {
+    const next = MODEL_PACKAGES.find((p) => p.id === id)
+    if (!next) return
+    setPkgId(id)
+    setSelected(null)
+    setQuery('')
+    setListOpen(false)
+    setVisible(new Set(next.layers.map((l) => l.id)))
   }, [])
 
   const toggleLayer = useCallback((id: LayerId) => {
@@ -101,21 +161,18 @@ export default function Anatomy3DPage() {
     viewerRef.current?.focusNode(name)
   }
 
-  const selectedInfo = selected ? labels?.nodes[selected] : undefined
-  const selectedLayer = selected ? SKULL_LAYERS.find((l) => l.id === layerOfNode(selected)) : undefined
+  const aliases = useMemo<Record<string, string>>(() => labels?.packages?.[pkg.id]?.aliases ?? {}, [labels, pkg.id])
 
-  // 结构列表（按分层顺序，再按中文名排序）
-  const aliases = useMemo<Record<string, string>>(() => labels?.packages?.[PKG.pkgKey]?.aliases ?? {}, [labels])
   // 结构列表（只取当前模型包的节点，按分层顺序、再按中文名排序）
   const allNodes = useMemo(() => {
     if (!labels) return []
-    const order = new Map(SKULL_LAYERS.map((l, i) => [l.id, i]))
-    const names = labels.packages?.[PKG.id]?.nodes ?? Object.values(aliases)
+    const order = new Map(pkg.layers.map((l, i) => [l.id, i]))
+    const names = labels.packages?.[pkg.id]?.nodes ?? Object.values(aliases)
     return names
       .filter((name) => labels.nodes[name])
-      .map((name) => ({ name, info: labels.nodes[name], layer: layerOfNode(name) }))
+      .map((name) => ({ name, info: labels.nodes[name], layer: pkg.classify(name), side: sideOf(name) }))
       .sort((a, b) => (order.get(a.layer)! - order.get(b.layer)!) || a.info.zh.localeCompare(b.info.zh, 'zh-Hans-CN'))
-  }, [labels, aliases])
+  }, [labels, aliases, pkg])
 
   const filteredNodes = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -128,15 +185,58 @@ export default function Anatomy3DPage() {
     )
   }, [allNodes, query])
 
-  const selectedCount = allNodes.filter((n) => visible.has(n.layer)).length
+  const selectedInfo = selected ? labels?.nodes[selected] : undefined
+  const selectedLayer = selected ? pkg.layers.find((l) => l.id === pkg.classify(selected)) : undefined
+  const selectedSide = selected ? sideOf(selected) : ''
+  const selectedTitle = selectedInfo ? `${selectedInfo.zh}${selectedSide ? `（${selectedSide}）` : ''}` : ''
+  const linkedCard = useMemo(() => (selectedInfo ? findCardForStructure(selectedInfo.zh) : null), [selectedInfo])
+  const linkedQuestions = useMemo(() => (linkedCard ? getQuestionsByKnowledge(linkedCard.id) : []), [linkedCard])
+
+  const visibleCount = allNodes.filter((n) => visible.has(n.layer)).length
+  const layerCounts = useMemo(() => {
+    const m = new Map<LayerId, number>()
+    for (const n of allNodes) m.set(n.layer, (m.get(n.layer) ?? 0) + 1)
+    return m
+  }, [allNodes])
+
+  const startLinkedQuiz = async () => {
+    if (!linkedCard || linkedQuestions.length === 0) return
+    const s = await createQuizSession({
+      mode: 'knowledge',
+      title: `3D · ${selectedTitle} 相关练习`,
+      questions: linkedQuestions,
+    })
+    navigate(`/quiz/session/${s.id}`)
+  }
 
   return (
     <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
       <TopBar title="3D 人体模型" right={<Pill tone="lavender">Beta</Pill>} />
 
+      {/* 模型包切换：颅骨·颌面 / 心脏 / 脑 */}
+      <div className="mb-3 grid grid-cols-3 gap-2" role="tablist" aria-label="选择 3D 模型">
+        {MODEL_PACKAGES.map((p) => {
+          const on = p.id === pkg.id
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => switchPackage(p.id)}
+              className={`h-11 rounded-2xl text-sm font-bold transition-colors ${
+                on ? 'bg-primary text-white shadow-[var(--shadow-card)]' : 'bg-surface text-ink-2 shadow-[var(--shadow-card)] active:bg-line/60'
+              }`}
+            >
+              {p.tab}
+            </button>
+          )
+        })}
+      </div>
+
       {/* 3D 画布卡片 */}
       <div className="relative mb-3 overflow-hidden rounded-[24px] border border-line bg-gradient-to-br from-lavender/35 via-sky/25 to-mint/30 shadow-[var(--shadow-card)]">
-        <div className="h-[48dvh] min-h-[320px] max-h-[520px] w-full">
+        <div className="h-[46dvh] min-h-[300px] max-h-[500px] w-full">
           {!webgl ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
               <p className="text-3xl">🧊</p>
@@ -145,12 +245,13 @@ export default function Anatomy3DPage() {
             </div>
           ) : (
             <ViewerErrorBoundary onRetry={() => setViewerKey((k) => k + 1)}>
-              <SkullViewer
-                key={viewerKey}
+              <ModelViewer
+                key={`${pkg.id}-${viewerKey}`}
                 ref={viewerRef}
-                url={publicUrl(PKG.file)}
+                url={publicUrl(pkg.file)}
                 aliases={aliases}
-                layers={PKG.layers}
+                layers={pkg.layers}
+                classify={pkg.classify}
                 visible={visible}
                 selected={selected}
                 onSelect={handleSelect}
@@ -189,7 +290,7 @@ export default function Anatomy3DPage() {
 
       {/* 分层显隐 */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        {SKULL_LAYERS.map((l) => {
+        {pkg.layers.map((l) => {
           const on = visible.has(l.id)
           return (
             <button
@@ -203,6 +304,7 @@ export default function Anatomy3DPage() {
             >
               <span className="size-3 rounded-full border border-ink/15" style={{ background: on ? l.color : 'transparent' }} />
               {l.label}
+              <span className="text-[11px] font-medium opacity-70">{layerCounts.get(l.id) ?? 0}</span>
             </button>
           )
         })}
@@ -213,7 +315,7 @@ export default function Anatomy3DPage() {
         <Card className="mb-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-lg leading-snug font-bold text-ink">{selectedInfo?.zh ?? '加载中…'}</h2>
+              <h2 className="text-lg leading-snug font-bold text-ink">{selectedTitle || '加载中…'}</h2>
               {selectedInfo && (
                 <p className="mt-0.5 text-xs break-words text-ink-2">
                   {selectedInfo.en}
@@ -233,6 +335,7 @@ export default function Anatomy3DPage() {
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {selectedLayer && <Pill tone="lavender">{selectedLayer.label}</Pill>}
             {selectedInfo?.sys && <Pill tone="neutral">{selectedInfo.sys}</Pill>}
+            {linkedCard && <Pill tone="mint">关联知识卡：{linkedCard.title}</Pill>}
           </div>
           {selectedInfo ? (
             <>
@@ -248,6 +351,40 @@ export default function Anatomy3DPage() {
                   {selectedInfo.func}
                 </p>
               )}
+
+              {/* 3D ↔ 知识 ↔ 刷题 ↔ 复习计划 联动 */}
+              {linkedCard ? (
+                <div className="mt-3 grid gap-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button size="md" variant="secondary" className="px-3 text-sm" onClick={() => navigate(`/knowledge/card/${linkedCard.id}`)}>
+                      <BookOpen size={16} /> 看知识点卡
+                    </Button>
+                    <Button
+                      size="md"
+                      variant="secondary"
+                      className="px-3 text-sm"
+                      disabled={linkedQuestions.length === 0}
+                      onClick={startLinkedQuiz}
+                    >
+                      <SquarePen size={16} /> 练相关题{linkedQuestions.length ? `（${linkedQuestions.length}）` : ''}
+                    </Button>
+                  </div>
+                  <Button
+                    size="md"
+                    className="px-3 text-sm"
+                    onClick={async () => {
+                      await markNeedReview(linkedCard.id)
+                      toast('已加入复习计划，明天提醒你复习')
+                    }}
+                  >
+                    <CalendarPlus size={16} /> 加入复习计划
+                  </Button>
+                </div>
+              ) : (
+                <p className="mt-3 rounded-xl bg-bg px-3 py-2 text-xs leading-relaxed text-ink-2">
+                  这个结构暂未单独成知识点卡，可在「知识」页搜索「{selectedInfo.zh}」查看相关内容。
+                </p>
+              )}
               <p className="mt-2 text-[11px] leading-relaxed text-ink-3">结构说明整理自开源图谱资料（参考人卫《系统解剖学》第 9 版），以第 10 版教材和老师讲授为准。</p>
             </>
           ) : (
@@ -261,11 +398,15 @@ export default function Anatomy3DPage() {
               <Box size={18} />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-ink">{PKG.title} · {selectedCount} 个可点选结构</p>
-              <p className="text-xs text-ink-2">{PKG.subtitle} · {PKG.sizeText}</p>
+              <p className="text-sm font-semibold text-ink">
+                {pkg.title} · {visibleCount} 个可点选结构
+              </p>
+              <p className="text-xs leading-relaxed text-ink-2">{pkg.subtitle}</p>
             </div>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-ink-2">点一下画面里的骨头、牙齿或听小骨，会高亮并显示它的名称、位置和功能；也可以在下方「结构列表」里搜索名称定位。</p>
+          <p className="mt-2 text-xs leading-relaxed text-ink-2">
+            点一下画面里的结构（或从「结构列表」里搜索名称），会高亮并显示它的名称、位置与功能；还能一键跳到对应知识点卡、练相关题、加入复习计划。
+          </p>
         </Card>
       )}
 
@@ -277,7 +418,7 @@ export default function Anatomy3DPage() {
         <Button
           variant="secondary"
           onClick={() => {
-            setVisible(new Set(SKULL_LAYERS.map((l) => l.id)))
+            setVisible(new Set(pkg.layers.map((l) => l.id)))
             setSelected(null)
             viewerRef.current?.resetView()
           }}
@@ -296,12 +437,12 @@ export default function Anatomy3DPage() {
       </footer>
 
       {/* 结构列表弹层 */}
-      <BottomSheet open={listOpen} onClose={() => setListOpen(false)} title={`结构列表（${allNodes.length}）`}>
+      <BottomSheet open={listOpen} onClose={() => setListOpen(false)} title={`结构列表 · ${pkg.title}（${allNodes.length}）`}>
         <div className="mb-3 flex h-11 items-center gap-2 rounded-full bg-bg px-4">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索中文名 / 英文名（如：下颌骨、mandible）"
+            placeholder="搜索中文名 / 英文名 / 拉丁名（如：下颌骨、mandible）"
             aria-label="搜索结构"
             className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-ink-3"
           />
@@ -316,7 +457,7 @@ export default function Anatomy3DPage() {
         ) : (
           <ul className="grid gap-1.5">
             {filteredNodes.map((n) => {
-              const layer = SKULL_LAYERS.find((l) => l.id === n.layer)
+              const layer = pkg.layers.find((l) => l.id === n.layer)
               return (
                 <li key={n.name}>
                   <button
@@ -328,10 +469,13 @@ export default function Anatomy3DPage() {
                   >
                     <span className="size-3 shrink-0 rounded-full border border-ink/15" style={{ background: layer?.color }} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-medium text-ink">{n.info.zh}</span>
+                      <span className="block truncate text-[15px] font-medium text-ink">
+                        {n.info.zh}
+                        {n.side ? `（${n.side}）` : ''}
+                      </span>
                       <span className="block truncate text-xs text-ink-3">{n.info.en}</span>
                     </span>
-                    <span className="shrink-0 text-[11px] text-ink-3">{layer?.label.split(' ')[0]}</span>
+                    <span className="shrink-0 text-[11px] text-ink-3">{layer?.label.split('（')[0]}</span>
                   </button>
                 </li>
               )
@@ -341,7 +485,7 @@ export default function Anatomy3DPage() {
       </BottomSheet>
 
       <p className="mt-4 text-center text-xs leading-relaxed text-ink-3">
-        首批上线：颅骨与颌面 · 心脏与脑将在后续更新接入 ·{' '}
+        首批上线：颅骨与颌面 · 心脏 · 脑 ·{' '}
         <button type="button" className="font-semibold text-primary underline-offset-2 active:underline" onClick={() => navigate('/about')}>
           查看完整来源与许可
         </button>

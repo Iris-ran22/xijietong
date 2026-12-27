@@ -4,7 +4,7 @@
 **Creative Commons Attribution-ShareAlike 4.0 International（CC BY-SA 4.0）** 许可：
 https://creativecommons.org/licenses/by-sa/4.0/
 
-- `public/models/*.glb`（如 `skull.glb` 及后续按系统拆分的模型包）
+- `public/models/*.glb`（`skull.glb` 颅骨与颌面、`heart.glb` 心脏与大血管根部、`brain.glb` 脑，及后续按系统拆分的模型包）
 - `public/models/anatomy-labels.json`（结构名与简介/功能映射）
 - `public/draco/*` 为 Google Draco 解码器（Apache License 2.0），随 three.js 加载使用
 
@@ -23,7 +23,7 @@ https://creativecommons.org/licenses/by-sa/4.0/
 
 ## 我们对模型做的修改
 
-- `tools/build-models.mjs`：从 `skeleton.glb` 拆出颅骨包 `public/models/skull.glb`（仅保留颅骨、下颌骨、舌骨、听小骨、恒牙 28 颗、鼻软骨、鼻旁窦与筛小房相关节点），重新以 Draco 压缩写出；
+- `tools/build-models.mjs`：从源包拆出 `skull.glb`（颅骨、下颌骨、舌骨、听小骨、恒牙 28 颗、鼻软骨、鼻旁窦与筛小房相关 70 个节点）、`heart.glb`（心腔、瓣膜、乳头肌、冠状血管、大血管根部 34 个节点）、`brain.glb`（端脑、间脑、脑干、小脑、脑室与脑膜 225 个节点），重新以 Draco 压缩写出；
 - 由 `anatomy.json` 生成 `public/models/anatomy-labels.json`（按 GLB 节点名建立中文/英文/拉丁/系统/简介/功能映射）；
 - 依据 **CC BY-SA 4.0 相同方式共享**条款，上述修改后的模型与映射文件同样以 CC BY-SA 4.0 开放。
 

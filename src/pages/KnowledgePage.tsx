@@ -34,7 +34,7 @@ export default function KnowledgePage() {
                 <p className="flex items-center gap-1.5 font-semibold text-ink">
                   3D 人体模型 <Pill tone="lavender">Beta</Pill>
                 </p>
-                <p className="mt-0.5 text-xs text-ink-2">颅骨与颌面：旋转、缩放、点选结构看说明</p>
+                <p className="mt-0.5 text-xs text-ink-2">颅骨、心脏、脑：旋转缩放、点选结构看说明，可关联知识卡与题目</p>
               </div>
             </div>
             <ChevronRight size={18} className="shrink-0 text-ink-3" />
