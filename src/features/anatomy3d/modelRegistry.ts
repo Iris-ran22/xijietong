@@ -91,37 +91,131 @@ function classifyBrain(name: string): LayerId {
   return 'cortex'
 }
 
+
+// ── 内脏与内分泌 ──
+export const VISCERA_LAYERS: LayerDef[] = [
+  { id: 'digestive', label: '消化系统', color: '#F3C4C4' },
+  { id: 'respiratory', label: '呼吸系统', color: '#BFD9F2' },
+  { id: 'urinary', label: '泌尿系统', color: '#F7E2A8' },
+  { id: 'repro', label: '男性生殖', color: '#D9C7E8' },
+  { id: 'endocrine', label: '内分泌腺', color: '#C9E4D0' },
+  { id: 'peritoneum', label: '腹膜与系膜', color: '#F3D6C8' },
+]
+function classifyViscera(n: string): LayerId {
+  if (/thyroid|parathyroid|adrenal|suprarenal|pituitary|hypophysis|pineal|thymus|paraganglion/i.test(n)) return 'endocrine'
+  if (/omentum|mesocolon|mesoappendix|mesentery|peritoneum/i.test(n)) return 'peritoneum'
+  if (/kidney|renal|ureter|urinary bladder|urethra/i.test(n)) return 'urinary'
+  if (/testis|epididymis|deferens|seminal|prostate|ejaculatory|penis|glans|scrotum|spermatic|cavernosum|spongiosum|ovary|uterus|uterine|vagina|clitoris/i.test(n)) return 'repro'
+  if (/epiglottis|trachea|bronch|lung|pleura|nasal/i.test(n)) return 'respiratory'
+  return 'digestive'
+}
+
+// ── 脊柱、胸廓与喉软骨 ──
+export const TRUNK_LAYERS: LayerDef[] = [
+  { id: 'spine', label: '椎骨与骶尾', color: '#F1E4CC' },
+  { id: 'thorax', label: '肋与胸骨', color: '#F7E2A8' },
+  { id: 'larynx', label: '喉软骨', color: '#BFD9F2' },
+  { id: 'joint', label: '椎间盘与关节', color: '#D9C7E8' },
+]
+function classifyTrunk(n: string): LayerId {
+  if (/thyroid cartilage|cricoid|arytenoid|corniculate/i.test(n)) return 'larynx'
+  if (/rib|sternum|manubrium|xiphoid|costal/i.test(n)) return 'thorax'
+  if (/meniscus|disc|symphysis|interpubic|ligament/i.test(n)) return 'joint'
+  return 'spine'
+}
+
+// ── 四肢骨与骨盆 ──
+export const LIMB_LAYERS: LayerDef[] = [
+  { id: 'upper', label: '上肢骨（含肩带）', color: '#F1E4CC' },
+  { id: 'lower', label: '下肢骨与骨盆', color: '#E4C9A0' },
+]
+function classifyLimb(n: string): LayerId {
+  if (/clavicle|scapula|humerus|radius|ulna|metacarpal|phalanx.*hand|finger of hand|capitate|hamate|lunate|pisiform|scaphoid|trapezium|trapezoid|triquetrum/i.test(n)) return 'upper'
+  return 'lower'
+}
+
+// ── 肌肉（四个区域包共用一套分层）──
+export const MUSCLE_LAYERS: LayerDef[] = [
+  { id: 'muscle', label: '肌腹', color: '#E7B9A6' },
+  { id: 'accessory', label: '筋膜·腱鞘·滑囊', color: '#D9C7E8' },
+]
+function classifyMuscle(n: string): LayerId {
+  if (/fascia|aponeurosis|retinaculum|sheath|bursa|tendon|ligament|raphe|linea|trochlea|vinculum|arcade|membrane|capsule|tendinous/i.test(n)) return 'accessory'
+  return 'muscle'
+}
+
+// ── 动脉 ──
+export const ARTERY_LAYERS: LayerDef[] = [
+  { id: 'headneck', label: '头颈部动脉', color: '#D64545' },
+  { id: 'upper', label: '上肢动脉', color: '#E06666' },
+  { id: 'trunk', label: '胸腹盆部动脉', color: '#C0392B' },
+  { id: 'lower', label: '下肢动脉', color: '#E07A5F' },
+]
+function classifyArtery(n: string): LayerId {
+  if (/femoral|popliteal|tibial|fibular|peroneal|dorsalis pedis|plantar|sural|genicular|malleolar|tarsal|metatarsal|arcuate|digital|gluteal|obturator|pudendal|profunda femoris|circumflex femoral|descending genicular/i.test(n)) return 'lower'
+  if (/axillary|brachial|radial|ulnar|palmar|digital|interosseous|profunda brachii|subscapular|thoraco|suprascapular|circumflex humeral|deep brachial|superior ulnar|inferior ulnar/i.test(n)) return 'upper'
+  if (/carotid|vertebral|basilar|cerebral|cerebellar|spinal|ophthalmic|facial|maxillary|lingual|temporal|occipital|thyroid|subclavian|pharyngeal|palatine|alveolar|meningeal|auditory|tympanic|supraorbital|supratrochlear|dorsal nasal|angular|labial|buccal|infraorbital|mental|mylohyoid|sublingual|submental|glandular|pterygoid|masseteric|stylomastoid|auricular|ascending pharyngeal|superior laryngeal|inferior laryngeal|deep temporal|transverse facial/i.test(n)) return 'headneck'
+  return 'trunk'
+}
+
+// ── 静脉 ──
+export const VEIN_LAYERS: LayerDef[] = [
+  { id: 'headneck_upper', label: '头颈与上肢静脉', color: '#2F6690' },
+  { id: 'trunk', label: '胸腹盆部静脉', color: '#3A7CA5' },
+  { id: 'lower', label: '下肢静脉', color: '#5B9BD5' },
+]
+function classifyVein(n: string): LayerId {
+  if (/saphenous|femoral|popliteal|tibial|fibular|peroneal|plantar|foot|toe|hallucis|gluteal|genicular|circumflex femoral|profunda femoris|soleal|malleolar/i.test(n)) return 'lower'
+  if (/cephalic|basilic|cubital|brachial|axillary|subclavian|radial|ulnar|median|palmar|digital|dorsal scapular|suprascapular|thoraco|circumflex humeral|jugular|facial|temporal|maxillary|lingual|thyroid|vertebral|ophthalmic|emissary|diploic|dural|sinus|brachiocephalic|angular|pharyngeal|auditory|condylar|mastoid|submental|sublingual|glandular|labial|nasal|palatine|suboccipital|occipital|auricular|retromandibular|labyrinthine|petrosal|cavernous|sphenoparietal|intercavernous|subclavian/i.test(n)) return 'headneck_upper'
+  return 'trunk'
+}
+
+// ── 脊髓与脊神经 ──
+export const SPINAL_LAYERS: LayerDef[] = [
+  { id: 'cord', label: '脊髓与脊神经根', color: '#E0B84C' },
+  { id: 'peripheral', label: '神经丛与周围神经', color: '#4FA36B' },
+]
+function classifySpinal(n: string): LayerId {
+  if (/spinal cord|spinal ganglion|anterior horn|posterior horn|lateral horn|central canal|cauda equina|filum|fasciculus|tract|gray matter|white matter|dorsal root|ventral root|spinal roots|spinal nerve\b/i.test(n)) return 'cord'
+  return 'peripheral'
+}
+
+// ── 脑神经与自主神经 ──
+export const CRANIAL_LAYERS: LayerDef[] = [
+  { id: 'cranial', label: '脑神经及其分支/核', color: '#D98C6A' },
+  { id: 'autonomic', label: '自主神经', color: '#9B7EC8' },
+]
+function classifyCranial(n: string): LayerId {
+  if (/sympathetic|parasympathetic|splanchnic|celiac|mesenteric|hypogastric|cardiac plexus|pulmonary plexus|esophageal plexus|aortic plexus|pelvic splanchnic/i.test(n)) return 'autonomic'
+  return 'cranial'
+}
+
+// ── 视器与耳 ──
+export const SENSE_LAYERS: LayerDef[] = [
+  { id: 'eye', label: '视器（眼）', color: '#5B9BD5' },
+  { id: 'ear', label: '耳（前庭蜗器）', color: '#D97BA8' },
+]
+function classifySense(n: string): LayerId {
+  if (/cochlea|tympanic|semicircular|labyrinth|auricle|utricle|saccule|ampulla|spiral organ|organ of corti|scala|modiolus|spiral ligament|auditory|pharyngotympanic|stapes|malleus|incus|ear\b|internal acoustic/i.test(n)) return 'ear'
+  return 'eye'
+}
+
 export const MODEL_PACKAGES: ModelPackage[] = [
-  {
-    id: 'skull',
-    tab: '颅骨·颌面',
-    title: '颅骨与颌面',
-    subtitle: '颅骨 23 块 · 下颌骨 · 听小骨 · 恒牙 28 颗 · 鼻软骨',
-    file: 'models/skull.glb',
-    sizeText: '1.4 MB',
-    layers: SKULL_LAYERS,
-    classify: classifySkull,
-  },
-  {
-    id: 'heart',
-    tab: '心脏',
-    title: '心脏与大血管根部',
-    subtitle: '四腔 · 四个瓣膜 · 乳头肌 · 冠状动脉 · 升主动脉与主动脉弓 · 肺动脉干 · 上/下腔静脉',
-    file: 'models/heart.glb',
-    sizeText: '0.7 MB',
-    layers: HEART_LAYERS,
-    classify: classifyHeart,
-  },
-  {
-    id: 'brain',
-    tab: '脑',
-    title: '脑',
-    subtitle: '大脑皮质脑回脑沟 · 基底核 · 丘脑与下丘脑 · 脑干 · 小脑 · 脑室与脑膜',
-    file: 'models/brain.glb',
-    sizeText: '4.0 MB',
-    layers: BRAIN_LAYERS,
-    classify: classifyBrain,
-  },
+  { id: 'skull', tab: '颅骨·颌面', title: '颅骨与颌面', subtitle: '颅骨 23 块 · 下颌骨 · 听小骨 · 恒牙 28 颗 · 鼻软骨', file: 'models/skull.glb', sizeText: '1.4 MB', layers: SKULL_LAYERS, classify: classifySkull },
+  { id: 'heart', tab: '心脏', title: '心脏与大血管根部', subtitle: '四腔 · 四个瓣膜 · 乳头肌 · 冠状动脉 · 升主动脉与主动脉弓 · 肺动脉干 · 上/下腔静脉', file: 'models/heart.glb', sizeText: '0.7 MB', layers: HEART_LAYERS, classify: classifyHeart },
+  { id: 'brain', tab: '脑', title: '脑', subtitle: '大脑皮质脑回脑沟 · 基底核 · 丘脑与下丘脑 · 脑干 · 小脑 · 脑室与脑膜', file: 'models/brain.glb', sizeText: '4.0 MB', layers: BRAIN_LAYERS, classify: classifyBrain },
+  { id: 'viscera', tab: '内脏·内分泌', title: '内脏与内分泌', subtitle: '消化管与消化腺 · 呼吸道与肺 · 肾与膀胱 · 男性生殖 · 甲状腺/肾上腺/垂体等', file: 'models/viscera.glb', sizeText: '3.3 MB', layers: VISCERA_LAYERS, classify: classifyViscera },
+  { id: 'trunk', tab: '脊柱·胸廓', title: '脊柱、胸廓与喉软骨', subtitle: '椎骨与骶尾 · 椎间盘与韧带 · 肋与胸骨 · 喉软骨', file: 'models/trunk.glb', sizeText: '2.9 MB', layers: TRUNK_LAYERS, classify: classifyTrunk },
+  { id: 'limbs', tab: '四肢骨', title: '四肢骨与骨盆', subtitle: '肩带与上肢骨 · 髋骨、股骨、胫腓骨与足骨', file: 'models/limbs.glb', sizeText: '2.5 MB', layers: LIMB_LAYERS, classify: classifyLimb },
+  { id: 'muscle_headneck', tab: '头颈肌', title: '头颈肌', subtitle: '眼外肌 · 面肌 · 咀嚼肌 · 舌肌与咽肌 · 喉肌 · 颈肌与颈筋膜', file: 'models/muscle_headneck.glb', sizeText: '2.4 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
+  { id: 'muscle_trunk', tab: '躯干肌', title: '躯干肌', subtitle: '背肌 · 胸肌 · 膈 · 腹肌与腹直肌鞘 · 盆底与会阴肌', file: 'models/muscle_trunk.glb', sizeText: '7.7 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
+  { id: 'muscle_upper', tab: '上肢肌', title: '上肢肌', subtitle: '肩肌 · 臂肌 · 前臂肌 · 手肌 · 腱鞘与滑膜囊', file: 'models/muscle_upper.glb', sizeText: '3.2 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
+  { id: 'muscle_lower', tab: '下肢肌', title: '下肢肌', subtitle: '髋肌 · 大腿肌 · 小腿肌 · 足肌 · 腱鞘与滑膜囊', file: 'models/muscle_lower.glb', sizeText: '5.5 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
+  { id: 'arteries', tab: '动脉', title: '全身动脉', subtitle: '颈总/颈内外动脉 · 主动脉及其分支 · 四肢动脉', file: 'models/arteries.glb', sizeText: '3.6 MB', layers: ARTERY_LAYERS, classify: classifyArtery },
+  { id: 'veins', tab: '静脉', title: '全身静脉', subtitle: '上、下腔静脉系 · 头颈与四肢静脉 · 盆腔静脉', file: 'models/veins.glb', sizeText: '2.3 MB', layers: VEIN_LAYERS, classify: classifyVein },
+  { id: 'spinal_nerves', tab: '脊髓·脊神经', title: '脊髓与脊神经', subtitle: '脊髓灰白质与传导束 · 脊神经根 · 颈丛、臂丛、腰丛、骶丛及分支', file: 'models/spinal_nerves.glb', sizeText: '2.0 MB', layers: SPINAL_LAYERS, classify: classifySpinal },
+  { id: 'cranial_autonomic', tab: '脑神经·自主', title: '脑神经与自主神经', subtitle: '12 对脑神经及分支（三叉、面、迷走等）· 脑神经核 · 交感干与内脏神经', file: 'models/cranial_autonomic.glb', sizeText: '1.3 MB', layers: CRANIAL_LAYERS, classify: classifyCranial },
+  { id: 'sense_eye_ear', tab: '视器·耳', title: '视器与耳', subtitle: '眼球壁与内容物 · 眼副器（泪器、眼睑）· 鼓膜、鼓室与内耳', file: 'models/sense_eye_ear.glb', sizeText: '0.5 MB', layers: SENSE_LAYERS, classify: classifySense },
 ]
 
 /** 模型页与「关于」页必须显示的署名（CC BY-SA 4.0） */

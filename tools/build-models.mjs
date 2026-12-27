@@ -55,10 +55,57 @@ const BRAIN_RE = new RegExp(
 );
 const BRAIN_EXCLUDE = /spinal|spinothalamic|spinocerebellar|corticospinal|rubrospinal|tectospinal|reticulospinal|vestibulospinal|fasciculus|\bnerve\b|ganglion|sympathetic|plexus|oculomotor|trochlear|abducens|trigeminal|facial nucleus|vestibular|cochlear|hypoglossal|ambiguus|salivatory|accessory|solitary/i;
 
+// ── 拆分规则（全部按 Z-Anatomy 英文节点名匹配）──
+const heartKeep = (n) => HEART_RE.test(n) && !HEART_EXCLUDE.test(n);
+const veinRe = /vein|venous|vena|jugular|saphenous|sinus|plexus/i;
+const isVein = (n) => veinRe.test(n) && !/artery|arterial/i.test(n);
+const LIMB_RE = /clavicle|scapula|humerus|radius|ulna|metacarpal|phalanx.*hand|finger of hand|capitate|hamate|lunate|pisiform|scaphoid|trapezium|trapezoid|triquetrum|hip bone|femur|patella|tibia|fibula|talus|calcaneus|navicular|cuboid|cuneiform|metatarsal|finger of foot|sesamoid/i;
+// 肌肉按区域四分包（顺序很重要：先躯干/上下肢特征词，再头颈，兜底按筋膜鞘等附属结构所在部位）
+function muscleRegion(n) {
+  if (/latissimus|trapezius|rhomboid|serratus|pectoralis|intercostal|diaphragm|transversus thoracis|subcostalis|levatores costarum|external oblique|internal oblique|transversus abdominis|rectus abdominis|pyramidalis|quadratus lumborum|iliocostalis|longissimus (thoracis|cervicis|lumborum)|spinalis (thoracis|cervicis)|splenius (cervicis|thoracis)|semispinalis (thoracis|cervicis)|multifidus|rotatores|interspinales|intertransversarii|thoracolumbar fascia|linea alba|rectus sheath|cremaster|coccygeus|levator ani|sphincter ani|transversus perinei|ischiocavernosus|bulbospongiosus|external urethral sphincter|pelvic diaphragm|arcus tendineus|anococcygeal|perineal membrane/i.test(n)) return 'muscle_trunk';
+  if (/deltoid|supraspinatus|infraspinatus|teres|subscapularis|biceps brachii|triceps brachii|coracobrachialis|brachialis|brachioradialis|pronator|flexor carpi|extensor carpi|palmaris|flexor digitorum (superficialis|profundus)|extensor digitorum(?! longus| brevis)|extensor indicis|extensor digiti minimi|abductor pollicis|extensor pollicis|flexor pollicis|adductor pollicis|opponens|palmaris brevis|thenar|hypothenar|dorsal interossei|palmar interossei|interosseous membrane of forearm/i.test(n)) return 'muscle_upper';
+  if (/gluteus|tensor fasciae latae|piriformis|obturator|gemellus|quadratus femoris|biceps femoris|semitendinosus|semimembranosus|sartorius|quadriceps|rectus femoris|vastus|adductor (longus|brevis|magnus|minimus)|gracilis|pectineus|iliopsoas|iliacus|psoas|tibialis|gastrocnemius|soleus|plantaris|popliteus|fibularis|peroneus|extensor hallucis|extensor digitorum longus|extensor digitorum brevis|flexor hallucis|flexor digitorum longus|flexor digitorum brevis|abductor hallucis|abductor digiti minimi|quadratus plantae|dorsal interossei of foot|plantar interossei|fascia lata|iliotibial|patellar ligament|tibial collateral|fibular collateral|interosseous membrane of leg/i.test(n)) return 'muscle_lower';
+  if (/superior rectus|inferior rectus|medial rectus|lateral rectus|superior oblique|inferior oblique|levator palpebrae|tendinous ring|tarsal plate|orbitalis|orbicularis|epicranius|occipitofrontalis|temporoparietalis|nasalis|zygomaticus|depressor|levator labii|levator anguli|risorius|mentalis|buccinator|masseter|pterygoid|temporalis|genioglossus|hyoglossus|styloglossus|stylopharyngeus|palatopharyngeus|constrictor|cricothyroid|cricoarytenoid|arytenoid|thyroarytenoid|aryepiglottic|thyroepiglottic|vocalis|sternocleidomastoid|digastric|mylohyoid|stylohyoid|geniohyoid|omohyoid|sternohyoid|sternothyroid|thyrohyoid|platysma|scalene|longus capitis|longus colli|rectus capitis|obliquus capitis|semispinalis capitis|splenius capitis|longissimus capitis|spinalis capitis|longissimus cervicis|ilic?ocostalis cervicis|spinalis cervicis|interspinales cervicis|intertransversarii.*cervicis|olfactory|tensor tympani|stapedius|salpingopharyngeus/i.test(n)) return 'muscle_headneck';
+  // 兜底：筋膜、腱鞘、滑膜囊、支持带等附属结构按所在部位
+  if (/hand|finger|wrist|carpal|palmar|radial|ulnar|arm|shoulder|axillary|elbow|brachial/i.test(n)) return 'muscle_upper';
+  if (/leg|foot|toe|knee|patell|tibial|fibular|peroneal|hallucis|achilles|calcaneal|femoral|gluteal|popliteal|saphenous/i.test(n)) return 'muscle_lower';
+  if (/neck|cervical|head|capitis|facial|masseter|temporal|mastoid|styloid|hyoid|tongue|palat|pharyn|laryn|arytenoid|thyro|cricoid|epiglot|pterygoid|mandibul|orbital|eye|palpebr|tarsal|conjunctiv|oral|buccal|cheek|labial|zygomatic|nasal/i.test(n)) return 'muscle_headneck';
+  return 'muscle_trunk';
+}
+// 骨骼剩余：脊柱胸廓 vs 四肢骨
+const limbBone = (n) => LIMB_RE.test(n);
+const trunkBone = (n) => !SKULL_RE.test(n) && !LIMB_RE.test(n);
+// 神经剩余（非脑）：视器与耳 / 脊髓与脊神经 / 脑神经与自主神经
+const brainKeep = (n) => BRAIN_RE.test(n) && !BRAIN_EXCLUDE.test(n);
+function senseKind(n) {
+  if (/cochlea|tympanic membrane|tympanic cavity|semicircular|membranous labyrinth|bony labyrinth|pharyngotympanic|auditory tube|auricle|utricle|saccule|ampulla|spiral organ|organ of corti|scala|modiolus|spiral ligament|internal ear|external ear|middle ear|internal acoustic|stapes|malleus|incus/i.test(n)) return 'ear';
+  return 'eye';
+}
+const eyeEar = (n) => !brainKeep(n) && /eyeball|eye|cornea|sclera|iris|lens|retina|vitreous|choroid|ciliary body|ciliary muscle|lacrimal|nasolacrimal|conjunctiv|palpebra|tarsus|cochlea|tympanic membrane|tympanic cavity|semicircular|membranous labyrinth|bony labyrinth|pharyngotympanic|auditory tube|auricle|utricle|saccule|ampulla|spiral organ|organ of corti|scala|modiolus|spiral ligament|internal ear|external ear|middle ear|stapes|malleus|incus/i.test(n) && !/nerve|chorda|nucleus|nuclei|ganglion|tract|plexus/i.test(n);
+function spinalKind(n) {
+  if (/spinal cord|spinal ganglion|dorsal root|ventral root|anterior horn|posterior horn|lateral horn|central canal|cauda equina|filum|fasciculus|tract|gray matter|white matter|spinal roots|spinal nerve/i.test(n)) return 'cord';
+  return 'peripheral';
+}
+const spinalNerve = (n) => !brainKeep(n) && !eyeEar(n) && /spinal cord|spinal ganglion|dorsal root|ventral root|anterior horn|posterior horn|lateral horn|central canal|cauda equina|filum|fasciculus|tract|gray matter|white matter|spinal nerve|spinal root|brachial plexus|cervical plexus|lumbar plexus|sacral plexus|coccygeal plexus|cords? of brachial|trunk of brachial|division of (superior|middle|inferior)|roots of brachial|phrenic nerve|intercostal nerve|subcostal nerve|radial nerve|median nerve|ulnar nerve|musculocutaneous nerve|axillary nerve|femoral nerve|sciatic nerve|tibial nerve|fibular nerve|obturator nerve|gluteal nerve|pudendal nerve|saphenous nerve|sural nerve|plantar nerve|palmar|digital|dorsal scapular|long thoracic|thoracodorsal|subscapular nerve|suprascapular nerve|subclavian nerve|pectoral nerve|iliohypogastric|ilioinguinal|genitofemoral|cutane|anococcygeal|nerve to (obturator|piriformis|quadratus|levator|sphincter|iliacus|psoas)|anterior rami|posterior rami|communicating branch|muscular branches|articular branch|deep branch|superficial branch|posterior interosseous|anterior interosseous|intercostobrachial|sacral splanchnic/i.test(n);
+const cranialAutonomic = (n) => !brainKeep(n) && !eyeEar(n) && !spinalNerve(n);
+// 内脏：单个包，按系统分层（在 registry 里做显示分层；这里全收）
+const visceraKeep = (n) => !!n;
 const SPECS = [
-  { id: 'skull', src: 'skeleton', re: SKULL_RE, exclude: null },
-  { id: 'heart', src: 'cardiovascular', re: HEART_RE, exclude: HEART_EXCLUDE },
-  { id: 'brain', src: 'nervous', re: BRAIN_RE, exclude: BRAIN_EXCLUDE },
+  { id: 'skull', src: 'skeleton', keep: (n) => SKULL_RE.test(n) },
+  { id: 'heart', src: 'cardiovascular', keep: heartKeep },
+  { id: 'brain', src: 'nervous', keep: brainKeep },
+  { id: 'viscera', src: 'visceral', keep: visceraKeep },
+  { id: 'trunk', src: 'skeleton', keep: trunkBone },
+  { id: 'limbs', src: 'skeleton', keep: limbBone },
+  { id: 'muscle_headneck', src: 'muscular', keep: (n) => muscleRegion(n) === 'muscle_headneck' },
+  { id: 'muscle_trunk', src: 'muscular', keep: (n) => muscleRegion(n) === 'muscle_trunk' },
+  { id: 'muscle_upper', src: 'muscular', keep: (n) => muscleRegion(n) === 'muscle_upper' },
+  { id: 'muscle_lower', src: 'muscular', keep: (n) => muscleRegion(n) === 'muscle_lower' },
+  { id: 'arteries', src: 'cardiovascular', keep: (n) => !heartKeep(n) && !isVein(n) },
+  { id: 'veins', src: 'cardiovascular', keep: (n) => !heartKeep(n) && isVein(n) },
+  { id: 'spinal_nerves', src: 'nervous', keep: spinalNerve },
+  { id: 'cranial_autonomic', src: 'nervous', keep: cranialAutonomic },
+  { id: 'sense_eye_ear', src: 'nervous', keep: eyeEar },
 ];
 
 function readGlbJson(file) {
@@ -77,7 +124,7 @@ function looseKeys(name) {
     base.replace(/\([^)]*\)/g, '').replace(/\*/g, '').replace(/\s+/g, ' ').trim(),
   ];
 }
-const keepNode = (spec, name) => !!name && spec.re.test(name) && !(spec.exclude && spec.exclude.test(name));
+const keepNode = (spec, name) => !!name && spec.keep(name);
 
 async function main() {
   fs.mkdirSync(OUT_MODELS, { recursive: true });

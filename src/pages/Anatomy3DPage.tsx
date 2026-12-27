@@ -213,8 +213,8 @@ export default function Anatomy3DPage() {
     <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
       <TopBar title="3D 人体模型" right={<Pill tone="lavender">Beta</Pill>} />
 
-      {/* 模型包切换：颅骨·颌面 / 心脏 / 脑 */}
-      <div className="mb-3 grid grid-cols-3 gap-2" role="tablist" aria-label="选择 3D 模型">
+      {/* 模型包切换（15 个包，左右滑动） */}
+      <div className="mb-3 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="选择 3D 模型">
         {MODEL_PACKAGES.map((p) => {
           const on = p.id === pkg.id
           return (
@@ -224,7 +224,7 @@ export default function Anatomy3DPage() {
               role="tab"
               aria-selected={on}
               onClick={() => switchPackage(p.id)}
-              className={`h-11 rounded-2xl text-sm font-bold transition-colors ${
+              className={`h-11 shrink-0 rounded-full px-3.5 text-[13px] font-bold whitespace-nowrap transition-colors ${
                 on ? 'bg-primary text-white shadow-[var(--shadow-card)]' : 'bg-surface text-ink-2 shadow-[var(--shadow-card)] active:bg-line/60'
               }`}
             >
@@ -399,7 +399,7 @@ export default function Anatomy3DPage() {
             </span>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-ink">
-                {pkg.title} · {visibleCount} 个可点选结构
+                {pkg.title} · {visibleCount} 个可点选结构（包内共 {allNodes.length} 个）
               </p>
               <p className="text-xs leading-relaxed text-ink-2">{pkg.subtitle}</p>
             </div>
@@ -485,7 +485,7 @@ export default function Anatomy3DPage() {
       </BottomSheet>
 
       <p className="mt-4 text-center text-xs leading-relaxed text-ink-3">
-        首批上线：颅骨与颌面 · 心脏 · 脑 ·{' '}
+        已上线 15 个模型包（2366 个可点选结构）：骨骼 · 肌肉 · 内脏 · 心血管 · 神经 · 眼耳 ·{' '}
         <button type="button" className="font-semibold text-primary underline-offset-2 active:underline" onClick={() => navigate('/about')}>
           查看完整来源与许可
         </button>

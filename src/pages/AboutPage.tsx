@@ -13,7 +13,7 @@ export default function AboutPage() {
           🦷
         </div>
         <h1 className="mt-2 text-xl font-bold text-ink">系解通</h1>
-        <p className="text-xs text-ink-2">系统解剖学复习助手 · v0.4.0</p>
+        <p className="text-xs text-ink-2">系统解剖学复习助手 · v0.5.0</p>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-2">刷题 · 知识点 · 口诀 · 打卡 · 番茄钟 · 遗忘曲线复习计划</p>
       </Card>
 
@@ -35,7 +35,7 @@ export default function AboutPage() {
           <Pill tone="lavender">Beta</Pill>
         </div>
         <p className="text-[13px] leading-relaxed text-ink-2">
-          3D 人体解剖模型来自开源项目，按 CC BY-SA 4.0 许可署名；我们对模型做的裁剪与压缩同样以 CC BY-SA 4.0 开放（详见仓库 LICENSE-3D.md）。模型选中后的结构说明参考人卫《系统解剖学》第 9 版及公开资料整理，以第 10 版教材和老师讲授为准。
+          3D 人体解剖模型来自开源项目，共拆成 15 个模型包（颅骨与颌面、心脏、脑、内脏与内分泌、脊柱与胸廓、四肢骨、头颈/躯干/上肢/下肢肌、动脉、静脉、脊髓与脊神经、脑神经与自主神经、视器与耳，合计 2366 个可点选结构），按 CC BY-SA 4.0 许可署名；我们对模型做的裁剪与压缩同样以 CC BY-SA 4.0 开放（详见仓库 LICENSE-3D.md）。模型选中后的结构说明参考人卫《系统解剖学》第 9 版及公开资料整理，以第 10 版教材和老师讲授为准。
         </p>
         <ul className="mt-2 grid gap-1.5 text-[13px] leading-relaxed text-ink-2">
           <li>
