@@ -2,7 +2,7 @@
 // 交互：单指旋转、双指缩放/平移、点选高亮 + 结构信息卡、分层显隐、搜索定位、复位
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { BookOpen, Box, CalendarPlus, EyeOff, Focus, List, RotateCcw, SquarePen } from 'lucide-react'
+import { BookOpen, Box, CalendarPlus, EyeOff, Focus, List, Maximize2, Minimize2, RotateCcw, SquarePen } from 'lucide-react'
 import { useProgress } from '@react-three/drei'
 import { BottomSheet, Button, Card, Pill, TopBar, toast } from '../components/ui'
 import Highlight from '../components/ui/Highlight'
@@ -177,6 +177,55 @@ export default function Anatomy3DPage() {
   const [webgl] = useState(supportsWebGL)
   const { active, progress } = useProgress()
 
+  // 3D 画布全屏：优先用浏览器原生全屏（安卓 Chrome 等），不支持时（如 iPhone Safari）用网页内全屏兜底
+  const cardRef = useRef<HTMLDivElement | null>(null)
+  const [nativeFs, setNativeFs] = useState(false)
+  const [pseudoFs, setPseudoFs] = useState(false)
+  const isFs = nativeFs || pseudoFs
+  useEffect(() => {
+    const onFsChange = () => setNativeFs(!!document.fullscreenElement && document.fullscreenElement === cardRef.current)
+    document.addEventListener('fullscreenchange', onFsChange)
+    return () => document.removeEventListener('fullscreenchange', onFsChange)
+  }, [])
+  useEffect(() => {
+    if (!pseudoFs) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPseudoFs(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [pseudoFs])
+  const toggleFullscreen = async () => {
+    const el = cardRef.current
+    if (!el) return
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen()
+      } catch {
+        /* ignore */
+      }
+      return
+    }
+    if (pseudoFs) {
+      setPseudoFs(false)
+      return
+    }
+    if (typeof el.requestFullscreen === 'function') {
+      try {
+        await el.requestFullscreen()
+        return
+      } catch {
+        /* 某些手机浏览器不允许，走网页内全屏兜底 */
+      }
+    }
+    setPseudoFs(true)
+  }
+
   // URL 参数变化（如从题目解析点「去完整 3D 页」进来）：切到对应包并单独显示该结构
   const paramKey = params.toString()
   const lastParamRef = useRef(paramKey)
@@ -326,9 +375,16 @@ export default function Anatomy3DPage() {
         })}
       </div>
 
-      {/* 3D 画布卡片 */}
-      <div className="relative mb-3 overflow-hidden rounded-[24px] border border-line bg-gradient-to-br from-lavender/35 via-sky/25 to-mint/30 shadow-[var(--shadow-card)]">
-        <div className="h-[46dvh] min-h-[300px] max-h-[500px] w-full">
+      {/* 3D 画布卡片（右下角按钮可全屏） */}
+      <div
+        ref={cardRef}
+        className={
+          isFs
+            ? 'fixed inset-0 z-[70] flex flex-col overflow-hidden bg-gradient-to-br from-lavender/35 via-sky/25 to-mint/30'
+            : 'relative mb-3 overflow-hidden rounded-[24px] border border-line bg-gradient-to-br from-lavender/35 via-sky/25 to-mint/30 shadow-[var(--shadow-card)]'
+        }
+      >
+        <div className={isFs ? 'h-auto min-h-0 w-full flex-1' : 'h-[46dvh] min-h-[300px] max-h-[500px] w-full'}>
           {!webgl ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
               <p className="text-3xl">🧊</p>
@@ -371,6 +427,19 @@ export default function Anatomy3DPage() {
             >
               <RotateCcw size={19} />
             </button>
+            <button
+              type="button"
+              aria-label={isFs ? '退出全屏' : '全屏看 3D'}
+              onClick={() => void toggleFullscreen()}
+              className="absolute right-3 bottom-3 z-10 flex size-11 items-center justify-center rounded-full bg-surface/90 text-ink shadow-[var(--shadow-card)] backdrop-blur active:scale-95"
+            >
+              {isFs ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
+            </button>
+            {isFs && selected && (
+              <p className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-6rem)] truncate rounded-full bg-surface/90 px-3 py-2 text-xs font-semibold text-ink shadow-[var(--shadow-card)] backdrop-blur">
+                {selectedTitle || '加载中…'}
+              </p>
+            )}
           </>
         )}
       </div>
