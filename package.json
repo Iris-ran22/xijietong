@@ -25,12 +25,15 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
     "@napi-rs/canvas": "^1.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "draco3d": "^1.5.9",
     "fake-indexeddb": "^6.2.9",
     "pdfjs-dist": "^6.5.438",
     "puppeteer-core": "^26.3.0",
