@@ -1,40 +1,319 @@
-import { CalendarHeart, Flame, Sparkles, Timer } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { BookOpen, CalendarHeart, Check, ChevronRight, ListChecks, Sparkles, Timer } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
+import { BottomSheet, Button, Card, ProgressRing, toast } from '../components/ui'
+import { getChapter, getSection } from '../content'
+import * as repo from '../db/repositories'
+import { useTodayData } from '../features/today/useTodayData'
+import { createQuizSession } from '../features/quiz/quizService'
 
-// S0.4 界面骨架：仅展示今日页将包含的模块，功能在 S3 实现
-const PLANS = [
-  { Icon: CalendarHeart, title: '考试倒计时', desc: '在设置里填考试日期，首页显示倒计时，复习计划自动调整', tone: 'bg-mint/70' },
-  { Icon: Sparkles, title: '今日任务', desc: '到期的复习卡片、错题和建议新学的内容会出现在这里', tone: 'bg-lavender/60' },
-  { Icon: Flame, title: '每日打卡', desc: '完成任务后盖章，记录连续打卡天数和徽章', tone: 'bg-pink/70' },
-  { Icon: Timer, title: '番茄钟', desc: '25 分钟专注 + 5 分钟休息，专注时长计入统计', tone: 'bg-sky/70' },
-] as const
+const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
+// 今日首页：问候 + 考试倒计时 + 今日进度环 + 今日任务（到期知识卡 / 到期错题）+ 打卡 + 番茄钟 + 每日口诀 + 建议新学
 export default function TodayPage() {
+  const navigate = useNavigate()
+  const { data, reload } = useTodayData()
+  const [examSheet, setExamSheet] = useState(false)
+  const [examInput, setExamInput] = useState('')
+
+  if (!data) {
+    return (
+      <>
+        <PageHeader title="今日" />
+        <p className="py-10 text-center text-sm text-ink-3">加载中…</p>
+      </>
+    )
+  }
+
+  const {
+    settings,
+    today,
+    daysLeft,
+    dueCards,
+    dueQuestions,
+    deferredCount,
+    doneToday,
+    remainingDue,
+    newCards,
+    mnemonicCard,
+    checkin,
+    streak,
+    focusMinutes,
+    questionCount,
+    canAutoCheckin,
+  } = data
+
+  const totalTasks = doneToday + remainingDue
+  const progress = totalTasks > 0 ? doneToday / totalTasks : 0
+
+  const hour = new Date().getHours()
+  const greet = hour < 6 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好'
+  const [y, m, d] = today.split('-').map(Number)
+  const week = WEEK[new Date(y, m - 1, d).getDay()]
+
+  async function startQuestionReview() {
+    if (dueQuestions.length === 0) return
+    const s = await createQuizSession({
+      mode: 'review',
+      title: '今日复习 · 到期错题',
+      questions: dueQuestions.map((x) => x.q),
+    })
+    navigate(`/quiz/session/${s.id}`)
+  }
+
+  async function handleCheckinClick() {
+    if (checkin) {
+      toast('今天已经打过卡啦')
+      return
+    }
+    if (canAutoCheckin) {
+      await repo.saveCheckin({ date: today, minutes: focusMinutes, questionCount, pomodoroCount: 0, auto: true, sealedAt: Date.now() })
+      toast('打卡成功！今天也坚持下来了', 'success')
+      await reload()
+      return
+    }
+    if (totalTasks === 0) {
+      toast(`还差一点：学习满 ${settings.checkinGoalMinutes} 分钟即可自动打卡（当前 ${focusMinutes} 分钟）`)
+    } else {
+      toast(`还差一点：完成今天的 ${remainingDue} 项到期复习，或学习满 ${settings.checkinGoalMinutes} 分钟`)
+    }
+  }
+
+  async function saveExamDate(v: string) {
+    await repo.updateSettings({ examDate: v || undefined })
+    setExamSheet(false)
+    toast(v ? '考试日期已保存' : '已清除考试日期')
+    await reload()
+  }
+
   return (
     <>
-      <PageHeader title="今日" subtitle="系解通 · 每天进步一点点" />
+      <PageHeader title="今日" subtitle={`${m}月${d}日 ${week}`} />
 
+      {/* 问候 + 考试倒计时 + 今日进度 */}
       <section className="mb-4 rounded-[20px] bg-gradient-to-br from-mint via-mint/60 to-sky p-5 shadow-[var(--shadow-card)]">
-        <p className="text-sm text-ink/70">你好，同学 👋</p>
-        <p className="mt-1 text-lg font-bold text-ink">今天也要和系解通一起加油</p>
-        <p className="mt-3 inline-block rounded-full bg-white/70 px-3 py-1 text-xs text-ink-2">
-          界面骨架 · 功能将在 S3 上线
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-lg font-bold text-ink">
+              {greet}，{settings.nickname}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setExamInput(settings.examDate ?? '')
+                setExamSheet(true)
+              }}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 text-xs font-semibold text-ink active:scale-[0.97]"
+            >
+              <CalendarHeart size={14} className="text-primary" />
+              {daysLeft === null
+                ? '设置考试日期'
+                : daysLeft > 0
+                  ? `距考试还有 ${daysLeft} 天`
+                  : daysLeft === 0
+                    ? '今天考试，加油！'
+                    : `考试已过 ${-daysLeft} 天`}
+            </button>
+            <p className="mt-2 text-xs text-ink/70">
+              今日已刷 {questionCount} 题 · 专注 {focusMinutes} 分钟
+            </p>
+          </div>
+          <ProgressRing value={progress} size={88} stroke={9} track="rgba(255,255,255,0.65)">
+            <span className="text-lg leading-tight font-bold text-ink">{totalTasks > 0 ? `${doneToday}/${totalTasks}` : '—'}</span>
+            <span className="text-[10px] text-ink-2">今日复习</span>
+          </ProgressRing>
+        </div>
       </section>
 
-      <div className="grid gap-3">
-        {PLANS.map(({ Icon, title, desc, tone }) => (
-          <div key={title} className="flex items-center gap-3 rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
-            <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${tone} text-ink`}>
-              <Icon size={22} strokeWidth={1.9} />
-            </span>
-            <div className="min-w-0">
-              <p className="font-semibold text-ink">{title}</p>
-              <p className="text-[13px] leading-snug text-ink-2">{desc}</p>
+      {/* 今日任务 */}
+      <section className="mb-4">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-base font-bold text-ink">今日任务</h2>
+          <span className="text-xs text-ink-3">{totalTasks > 0 ? `已复习 ${doneToday} / ${totalTasks} 项` : ''}</span>
+        </div>
+
+        {totalTasks === 0 ? (
+          <Card className="flex items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-xl">🌱</span>
+            <div>
+              <p className="font-semibold text-ink">今天没有到期复习</p>
+              <p className="text-[13px] text-ink-2">可以先学一张新知识卡，或去刷一组题</p>
             </div>
+          </Card>
+        ) : (
+          <div className="grid gap-3">
+            {remainingDue === 0 && doneToday > 0 && (
+              <Card className="flex items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-xl">🎉</span>
+                <div>
+                  <p className="font-semibold text-ink">今天的复习全部完成！</p>
+                  <p className="text-[13px] text-ink-2">已复习 {doneToday} 项，明天继续按遗忘曲线来</p>
+                </div>
+              </Card>
+            )}
+            {dueCards.length > 0 && (
+              <Card className="!p-0">
+                <div className="border-b border-line px-4 py-2.5">
+                  <p className="text-xs font-bold text-ink-2">到期知识卡 · {dueCards.length} 张</p>
+                </div>
+                <ul>
+                  {dueCards.map(({ card, schedule }) => {
+                    const ch = getChapter(card.chapter)
+                    const sec = getSection(card.chapter, card.section)
+                    return (
+                      <li key={card.id} className="border-b border-line last:border-b-0">
+                        <Link to={`/knowledge/card/${card.id}`} className="flex items-center gap-3 px-4 py-3 active:bg-line/40">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-mint/70 text-ink">
+                            <BookOpen size={18} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-ink">{card.title}</span>
+                            <span className="block text-xs text-ink-2">
+                              {ch?.title}
+                              {sec ? ` · ${sec.title}` : ''} · 第 {schedule.stage + 1} 档复习
+                              {schedule.lapses > 0 ? ` · 忘过 ${schedule.lapses} 次` : ''}
+                            </span>
+                          </span>
+                          <ChevronRight size={16} className="shrink-0 text-ink-3" />
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </Card>
+            )}
+
+            {dueQuestions.length > 0 && (
+              <Card accent="coral">
+                <p className="text-xs font-bold text-ink-2">到期错题 · {dueQuestions.length} 道</p>
+                <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-ink">{dueQuestions[0].q.stem}</p>
+                {dueQuestions.length > 1 && <p className="mt-0.5 text-xs text-ink-3">等共 {dueQuestions.length} 道…</p>}
+                <Button block className="mt-3" onClick={startQuestionReview}>
+                  <ListChecks size={17} /> 开始复习错题（{dueQuestions.length} 道）
+                </Button>
+                <p className="mt-1.5 text-center text-[11px] text-ink-3">做完交卷后统一看答案和解析</p>
+              </Card>
+            )}
+
+            {deferredCount > 0 && (
+              <p className="rounded-2xl bg-cream/60 px-3 py-2 text-xs leading-relaxed text-ink-2">
+                还有 {deferredCount} 项超出每日复习上限（{settings.dailyReviewLimit} 项），已顺延到明天。
+              </p>
+            )}
           </div>
-        ))}
-      </div>
+        )}
+      </section>
+
+      {/* 打卡 + 番茄钟 */}
+      <section className="mb-4 grid grid-cols-2 gap-3">
+        <div className="flex flex-col items-center rounded-[20px] bg-surface p-4 text-center shadow-[var(--shadow-card)]">
+          {checkin ? (
+            <>
+              <span className="flex size-14 items-center justify-center rounded-full bg-primary text-white shadow-[var(--shadow-card)]">
+                <Check size={30} strokeWidth={3} />
+              </span>
+              <p className="mt-2 font-bold text-primary">今日已打卡</p>
+              <p className="text-xs text-ink-2">连续打卡 {streak} 天</p>
+            </>
+          ) : (
+            <>
+              <span className="flex size-14 items-center justify-center rounded-full bg-pink/70 text-2xl">🔥</span>
+              <p className="mt-2 font-bold text-ink">今日打卡</p>
+              <p className="text-xs text-ink-2">连续 {streak} 天</p>
+              <Button size="sm" className="mt-2" onClick={handleCheckinClick}>
+                打卡
+              </Button>
+            </>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => toast('番茄钟将在 S3.4 上线（专注计时、提示音、记录）')}
+          className="flex flex-col items-center rounded-[20px] bg-surface p-4 text-center shadow-[var(--shadow-card)] transition-transform active:scale-[0.97]"
+        >
+          <span className="flex size-14 items-center justify-center rounded-full bg-sky/70 text-ink">
+            <Timer size={26} />
+          </span>
+          <p className="mt-2 font-bold text-ink">番茄钟</p>
+          <p className="text-xs text-ink-2">今日专注 {focusMinutes} 分钟</p>
+          <span className="mt-2 inline-flex h-9 items-center rounded-2xl bg-primary-soft px-4 text-sm font-semibold text-primary">开始专注</span>
+        </button>
+      </section>
+
+      {/* 每日口诀 */}
+      {mnemonicCard && (
+        <section className="mb-4">
+          <h2 className="mb-2 text-base font-bold text-ink">每日口诀</h2>
+          <Link to={`/knowledge/card/${mnemonicCard.id}`} className="block">
+            <Card className="!bg-cream/60">
+              <div className="mb-1 flex items-center gap-1.5">
+                <Sparkles size={15} className="text-warning" />
+                <span className="text-xs font-semibold text-warning">今日一句</span>
+              </div>
+              <p className="text-[17px] leading-loose font-bold tracking-wide text-ink">{mnemonicCard.mnemonic.口诀}</p>
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-ink-2">
+                <span className="truncate">来自：{mnemonicCard.title}</span>
+                <span className="shrink-0 font-semibold text-primary">看逐句解释 →</span>
+              </div>
+            </Card>
+          </Link>
+        </section>
+      )}
+
+      {/* 建议新学 */}
+      {newCards.length > 0 && (
+        <section className="mb-2">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-ink">建议新学</h2>
+            <span className="shrink-0 text-xs text-ink-3">今日已建议 {newCards.length} 张</span>
+          </div>
+          <div className="grid gap-2">
+            {newCards.map((c) => (
+              <Link
+                key={c.id}
+                to={`/knowledge/card/${c.id}`}
+                className="flex items-center justify-between gap-2 rounded-2xl bg-surface px-4 py-3 shadow-[var(--shadow-card)] active:bg-line/40"
+              >
+                <span className="truncate text-sm font-medium text-ink">{c.title}</span>
+                <ChevronRight size={16} className="shrink-0 text-ink-3" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 设置考试日期弹层 */}
+      <BottomSheet
+        open={examSheet}
+        onClose={() => setExamSheet(false)}
+        title="设置考试日期"
+        footer={
+          <Button block onClick={() => saveExamDate(examInput)}>
+            保存
+          </Button>
+        }
+      >
+        <p className="mb-3 text-sm leading-relaxed text-ink-2">
+          填上考试日期后，首页显示倒计时；离考试越近，复习间隔会自动收紧。每位使用者填自己的考试日期即可。
+        </p>
+        <input
+          type="date"
+          value={examInput}
+          onChange={(e) => setExamInput(e.target.value)}
+          aria-label="考试日期"
+          className="h-12 w-full rounded-2xl border-[1.5px] border-line bg-bg px-4 text-[15px] text-ink outline-none focus:border-primary"
+        />
+        {settings.examDate && (
+          <button
+            type="button"
+            onClick={() => saveExamDate('')}
+            className="mt-3 text-xs text-ink-3 underline-offset-2 active:opacity-70"
+          >
+            清除考试日期
+          </button>
+        )}
+      </BottomSheet>
     </>
   )
 }
