@@ -101,15 +101,24 @@ function findCardForStructure(zh: string) {
 
 // 加载等待时轮播口诀/知识点，转移注意力
 function LoadingOverlay({ title, sizeText, progress }: { title: string; sizeText: string; progress: number }) {
+  // 等待时轮播“短小知识重点”：取知识卡的逐句解释、位置/形态/临床联系等短句（不放口诀）
   const tips = useMemo(() => {
-    const list = ALL_CARDS.filter((c) => !isDemoCard(c) && c.mnemonic?.口诀).map((c) => ({ title: c.title, text: c.mnemonic.口诀 }))
-    // 简单打乱，避免每次都从同一条开始
-    return list.sort(() => Math.random() - 0.5).slice(0, 12)
+    const raw: string[] = []
+    for (const c of ALL_CARDS) {
+      if (isDemoCard(c)) continue
+      for (const line of c.mnemonic?.逐句解释 ?? []) raw.push(line)
+      for (const v of Object.values(c.local ?? {})) if (v) raw.push(v)
+    }
+    const clean = raw
+      .map((s) => s.replace(/\s+/g, ' ').trim())
+      .filter((s) => s.length >= 12 && s.length <= 90)
+    const uniq = [...new Set(clean)].sort(() => Math.random() - 0.5).slice(0, 24)
+    return uniq.map((text) => ({ text }))
   }, [])
   const [idx, setIdx] = useState(0)
   useEffect(() => {
     if (tips.length < 2) return
-    const t = setInterval(() => setIdx((i) => (i + 1) % tips.length), 4000)
+    const t = setInterval(() => setIdx((i) => (i + 1) % tips.length), 15000)
     return () => clearInterval(t)
   }, [tips.length])
   const tip = tips[idx]
@@ -125,7 +134,7 @@ function LoadingOverlay({ title, sizeText, progress }: { title: string; sizeText
       </div>
       {tip && (
         <div className="w-full max-w-[300px] rounded-2xl border border-lavender/70 bg-lavender/20 px-3.5 py-3">
-          <p className="text-[11px] font-semibold text-ink-2">等待时记一条口诀 · {tip.title}</p>
+          <p className="text-[11px] font-semibold text-ink-2">等待时看一条知识重点</p>
           <p className="mt-1 text-[13px] leading-relaxed text-ink">{tip.text}</p>
         </div>
       )}
