@@ -220,6 +220,9 @@ export default function TodayPage() {
               </span>
               <p className="mt-2 font-bold text-primary">今日已打卡</p>
               <p className="text-xs text-ink-2">连续打卡 {streak} 天</p>
+              <Link to="/checkin" className="mt-1.5 text-[11px] font-semibold text-primary">
+                月历 · 徽章 · 日历提醒 →
+              </Link>
             </>
           ) : (
             <>
@@ -229,6 +232,9 @@ export default function TodayPage() {
               <Button size="sm" className="mt-2" onClick={handleCheckinClick}>
                 打卡
               </Button>
+              <Link to="/checkin" className="mt-1.5 text-[11px] font-semibold text-primary">
+                月历 · 徽章 · 日历提醒 →
+              </Link>
             </>
           )}
         </div>
