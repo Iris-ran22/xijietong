@@ -1,0 +1,37 @@
+{
+  "name": "xijietong",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "系解通 —— 系统解剖学复习 PWA：刷题、知识点、口诀、打卡、番茄钟、遗忘曲线复习计划",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "log": "node tools/log.mjs"
+  },
+  "dependencies": {
+    "date-fns": "^4.4.0",
+    "idb": "^8.0.4",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "fake-indexeddb": "^6.2.9",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

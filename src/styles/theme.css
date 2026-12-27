@@ -1,0 +1,60 @@
+/*
+ * 系解通 · 马卡龙主题变量
+ * 规范见 docs/03-设计规范.md。新增颜色先加到 docs/03 再改这里。
+ */
+@import "tailwindcss";
+
+@theme {
+  /* 马卡龙点缀色（背景/装饰/标签用，不直接做小字文字色） */
+  --color-mint: #a8e6cf;
+  --color-pink: #ffc8dd;
+  --color-cream: #ffe5a3;
+  --color-lavender: #cdb4db;
+  --color-sky: #a2d2ff;
+  --color-coral: #ffb5a7;
+
+  /* 文字与语义色 */
+  --color-ink: #33415c;      /* 文字主色 --text-1 */
+  --color-ink-2: #6b7a90;    /* 文字次要 --text-2 */
+  --color-ink-3: #9aa7b8;    /* 文字弱 --text-3 */
+  --color-primary: #3fa98a;  /* 主色深（按钮底/主色文字） */
+  --color-primary-soft: #e3f8ef;
+  --color-success: #2f8f73;
+  --color-error: #d9616f;    /* 柔和珊瑚红 */
+  --color-error-soft: #ffe9ec;
+  --color-warning: #b7791f;
+  --color-warning-soft: #fff4d6;
+
+  /* 背景与线条 */
+  --color-bg: #fffbf7;
+  --color-surface: #ffffff;
+  --color-line: #efe9e3;
+
+  /* 字体 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans",
+    "Noto Sans SC", "Microsoft YaHei", sans-serif;
+
+  /* 圆角 */
+  --radius-card: 20px;
+  --radius-btn: 16px;
+
+  /* 阴影 */
+  --shadow-card: 0 4px 16px rgba(51, 65, 92, 0.06);
+  --shadow-float: 0 8px 28px rgba(51, 65, 92, 0.12);
+}
+
+/* 与 docs/03 文档一致的别名变量，供普通 CSS / 内联样式使用 */
+:root {
+  --macaron-mint: var(--color-mint);
+  --macaron-pink: var(--color-pink);
+  --macaron-cream: var(--color-cream);
+  --macaron-lavender: var(--color-lavender);
+  --macaron-sky: var(--color-sky);
+  --macaron-coral: var(--color-coral);
+  --text-1: var(--color-ink);
+  --text-2: var(--color-ink-2);
+  --text-3: var(--color-ink-3);
+  --bg: var(--color-bg);
+  --surface: var(--color-surface);
+  --line: var(--color-line);
+}
