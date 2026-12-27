@@ -20,49 +20,56 @@ export function loadStructureIndex(): Promise<Record<string, Entry[]>> {
   return indexPromise
 }
 
-let sortedKeys: string[] | null = null
 const cache = new Map<string, StructureHit[]>()
 
-/** 在文字里找提到的 3D 结构（长名优先、不重叠匹配；同一中文名只保留一个，最多 4 个） */
+/** 纯函数版：在文字里找提到的 3D 结构（长名优先、不重叠匹配；同一中文名只保留一个，最多 4 个）——方便单元测试 */
+export function matchStructuresInText(t: string, idx: Record<string, Entry[]>): StructureHit[] {
+  const text = t.trim()
+  if (!text) return []
+  const covered = new Uint8Array(text.length)
+  const hits: StructureHit[] = []
+  const seen = new Set<string>()
+  const seenZh = new Set<string>()
+  const keys = Object.keys(idx).sort((a, b) => b.length - a.length)
+  for (const k of keys) {
+    if (k.length < 2) continue
+    if (seenZh.has(k)) continue
+    let pos = text.indexOf(k)
+    while (pos >= 0) {
+      let free = true
+      for (let i = pos; i < pos + k.length; i++) {
+        if (covered[i]) { free = false; break }
+      }
+      if (free) {
+        for (let i = pos; i < pos + k.length; i++) covered[i] = 1
+        // 完整同名的结构排前面
+        const entries = [...idx[k]].sort((x, y) => Number(y[2] === k) - Number(x[2] === k))
+        for (const [pkg, node, zh] of entries) {
+          if (hits.length >= 4) break
+          const key = pkg + '|' + node
+          if (seen.has(key) || seenZh.has(zh)) continue
+          seen.add(key)
+          seenZh.add(zh)
+          hits.push({ pkg, node, zh })
+          if (zh === k) break // 有完全同名的就只用它
+        }
+        break
+      }
+      pos = text.indexOf(k, pos + 1)
+    }
+    if (hits.length >= 4) break
+  }
+  return hits
+}
+
+/** 在文字里找提到的 3D 结构（带缓存，索引从 public/models/structure-index.json 懒加载） */
 export function matchStructures(text: string): Promise<StructureHit[]> {
   const t = text.trim()
   if (!t) return Promise.resolve([])
   const cached = cache.get(t)
   if (cached) return Promise.resolve(cached)
   return loadStructureIndex().then((idx) => {
-    if (!sortedKeys) sortedKeys = Object.keys(idx).sort((a, b) => b.length - a.length)
-    const covered = new Uint8Array(t.length)
-    const hits: StructureHit[] = []
-    const seen = new Set<string>()
-    const seenZh = new Set<string>()
-    for (const k of sortedKeys) {
-      if (k.length < 2) continue
-      if (seenZh.has(k)) continue
-      let pos = t.indexOf(k)
-      while (pos >= 0) {
-        let free = true
-        for (let i = pos; i < pos + k.length; i++) {
-          if (covered[i]) { free = false; break }
-        }
-        if (free) {
-          for (let i = pos; i < pos + k.length; i++) covered[i] = 1
-          // 完整同名的结构排前面
-          const entries = [...idx[k]].sort((a, b) => Number(b[2] === k) - Number(a[2] === k))
-          for (const [pkg, node, zh] of entries) {
-            if (hits.length >= 4) break
-            const key = pkg + '|' + node
-            if (seen.has(key) || seenZh.has(zh)) continue
-            seen.add(key)
-            seenZh.add(zh)
-            hits.push({ pkg, node, zh })
-            if (zh === k) break // 有完全同名的就只用它
-          }
-          break
-        }
-        pos = t.indexOf(k, pos + 1)
-      }
-      if (hits.length >= 4) break
-    }
+    const hits = matchStructuresInText(t, idx)
     cache.set(t, hits)
     return hits
   })
