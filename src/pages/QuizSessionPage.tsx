@@ -17,6 +17,7 @@ import {
   type StoredAnswer,
 } from '../features/quiz/quizService'
 import { describeAnswer } from '../lib/quizLogic'
+import Question3D from '../features/anatomy3d/Question3D'
 
 const TYPE_LABEL: Record<QuestionType, string> = {
   single: '单选题',
@@ -795,6 +796,9 @@ function ReviewCard({
             {q.explanation.临床联系}
           </p>
         )}
+        {/* 解析里的 3D 结构：自动识别题目涉及的结构，可展开看 3D */}
+        <Question3D q={q} />
+
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="text-xs text-ink-3">
             来源：{q.source}

@@ -30,6 +30,10 @@ interface ViewerProps {
   /** 节点名 → 分层 */
   classify: (name: string) => LayerId
   visible: Set<LayerId>
+  /** 只看选中的这一个结构（隐藏其他所有结构） */
+  isolate?: boolean
+  /** 选中时其余结构半透明（便于看清深层结构的位置） */
+  ghost?: boolean
   selected: string | null
   onSelect: (name: string | null) => void
   /** 模型就绪后回调（结构数量） */
@@ -63,7 +67,7 @@ function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<s
   return items
 }
 
-function Scene({ url, aliases, layers, classify, visible, selected, onSelect, onReady, handleRef }: SceneProps) {
+function Scene({ url, aliases, layers, classify, visible, isolate, ghost, selected, onSelect, onReady, handleRef }: SceneProps) {
   const { camera, gl } = useThree()
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const gltf = useLoader(GLTFLoader, url, (loader) => {
@@ -72,7 +76,9 @@ function Scene({ url, aliases, layers, classify, visible, selected, onSelect, on
     loader.setDRACOLoader(draco)
     loader.setCrossOrigin('anonymous')
   })
-  const items = useMemo(() => buildItems(gltf.scene, layers, aliases, classify), [gltf, layers, aliases, classify])
+  // 每次挂载都克隆一份场景：useLoader 会缓存 gltf，若直接渲染原始节点，第二次打开同一模型时场景会被“搬空”
+  const root = useMemo(() => gltf.scene.clone(true), [gltf])
+  const items = useMemo(() => buildItems(root, layers, aliases, classify), [root, layers, aliases, classify])
 
   const bounds = useMemo(() => {
     const box = new THREE.Box3()
@@ -103,7 +109,7 @@ function Scene({ url, aliases, layers, classify, visible, selected, onSelect, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, defaultPos])
 
-  // 点选高亮：选中结构变亮橙黄并微发光，其余略变暗恢复分层底色
+  // 点选高亮：选中结构变亮橙黄并微发光；ghost 模式下其余结构半透明
   useEffect(() => {
     const baseColor = new Map(layers.map((l) => [l.id, l.color]))
     for (const it of items) {
@@ -113,14 +119,59 @@ function Scene({ url, aliases, layers, classify, visible, selected, onSelect, on
         mat.color.set('#FFC53D')
         mat.emissive.set('#FF8A00')
         mat.emissiveIntensity = 0.75
+        mat.transparent = false
+        mat.opacity = 1
+        mat.depthWrite = true
       } else {
         mat.color.set(baseColor.get(it.layer) ?? '#F1E4CC')
-        if (selected) mat.color.multiplyScalar(0.82) // 有选中时其余略变暗，突出选中项
         mat.emissive.set('#000000')
         mat.emissiveIntensity = 0
+        if (selected && ghost && !isolate) {
+          // 其余结构半透明，可透视看到被包在里面的结构
+          mat.transparent = true
+          mat.opacity = 0.12
+          mat.depthWrite = false
+        } else {
+          mat.transparent = false
+          mat.opacity = 1
+          mat.depthWrite = true
+          if (selected) mat.color.multiplyScalar(0.82)
+        }
       }
+      mat.needsUpdate = true
     }
-  }, [selected, items, layers])
+  }, [selected, items, layers, ghost, isolate])
+
+  // 单独看（isolate）：把镜头自动对准选中的结构；退出单独模式时恢复初始视角
+  const prevIsolate = useRef(false)
+  useEffect(() => {
+    const c = controlsRef.current
+    if (!c) return
+    if (isolate && selected) {
+      const it = items.find((x) => x.name === selected)
+      if (it) {
+        it.mesh.updateWorldMatrix(true, false)
+        it.mesh.geometry.computeBoundingBox()
+        const bb = it.mesh.geometry.boundingBox
+        if (bb) {
+          const b = bb.clone().applyMatrix4(it.mesh.matrixWorld)
+          const center = b.getCenter(new THREE.Vector3())
+          const r = Math.max(b.getSize(new THREE.Vector3()).length() / 2, bounds.radius * 0.1)
+          const dir = camera.position.clone().sub(c.target)
+          if (dir.lengthSq() < 1e-6) dir.set(0, 0.12, 1)
+          dir.normalize()
+          c.target.copy(center)
+          camera.position.copy(center.clone().add(dir.multiplyScalar(r * 4.0)))
+          c.update()
+        }
+      }
+    } else if (prevIsolate.current && !isolate) {
+      camera.position.copy(defaultPos)
+      c.target.set(0, 0, 0)
+      c.update()
+    }
+    prevIsolate.current = !!isolate
+  }, [isolate, selected, items, bounds.radius, camera, defaultPos])
 
   // 把命令式方法交给父组件
   useImperativeHandle(
@@ -138,6 +189,7 @@ function Scene({ url, aliases, layers, classify, visible, selected, onSelect, on
         const it = items.find((x) => x.name === name)
         const c = controlsRef.current
         if (!it || !c) return
+        it.mesh.updateWorldMatrix(true, false)
         it.mesh.geometry.computeBoundingBox()
         const bb = it.mesh.geometry.boundingBox
         if (!bb) return
@@ -159,6 +211,7 @@ function Scene({ url, aliases, layers, classify, visible, selected, onSelect, on
   const handleClick = (name: string) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (e.delta > 6) return
+    if (isolate && selected && name !== selected) return
     onSelect(name)
   }
 
@@ -174,7 +227,7 @@ function Scene({ url, aliases, layers, classify, visible, selected, onSelect, on
           <primitive
             key={it.name}
             object={it.mesh}
-            visible={visible.has(it.layer)}
+            visible={isolate && selected ? it.name === selected : visible.has(it.layer)}
             onClick={handleClick(it.name)}
             onPointerOver={() => {
               gl.domElement.style.cursor = 'pointer'
@@ -193,7 +246,7 @@ function Scene({ url, aliases, layers, classify, visible, selected, onSelect, on
         rotateSpeed={0.85}
         zoomSpeed={0.9}
         panSpeed={0.8}
-        minDistance={bounds.radius * 0.45}
+        minDistance={bounds.radius * 0.03}
         maxDistance={bounds.radius * 9}
         touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
       />
@@ -206,7 +259,7 @@ interface ModelViewerProps extends ViewerProps {
 }
 
 const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function ModelViewer(
-  { url, aliases, layers, classify, visible, selected, onSelect, onReady },
+  { url, aliases, layers, classify, visible, isolate, ghost, selected, onSelect, onReady },
   ref,
 ) {
   const handleRef = useRef<ModelViewerHandle | null>(null)
@@ -232,6 +285,8 @@ const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function Mod
           layers={layers}
           classify={classify}
           visible={visible}
+          isolate={isolate}
+          ghost={ghost}
           selected={selected}
           onSelect={onSelect}
           onReady={onReady}

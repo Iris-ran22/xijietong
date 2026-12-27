@@ -21,9 +21,10 @@ export interface AnatomyLabel {
 }
 
 export interface LabelsFile {
-  _meta: { source: string; commit: string; builtAt: string; note: string }
+  _meta: { source: string; commit: string; note?: string }
+  count: number
+  aliases: Record<string, string>
   nodes: Record<string, AnatomyLabel>
-  packages: Record<string, { count: number; aliases: Record<string, string>; nodes?: string[] }>
 }
 
 export interface ModelPackage {

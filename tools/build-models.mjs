@@ -197,7 +197,7 @@ async function main() {
     }
     doc.createExtension(KHRDracoMeshCompression)
       .setRequired(true)
-      .setEncoderOptions({ method: KHRDracoMeshCompression.EncoderMethod.EDGEBREAKER, encodeSpeed: 5, decodeSpeed: 5 });
+      .setEncoderOptions({ method: KHRDracoMeshCompression.EncoderMethod.EDGEBREAKER, encodeSpeed: 5, decodeSpeed: 5, quantizationBits: { POSITION: 11, NORMAL: 8, TEX_COORD: 10, GENERIC: 8, COLOR: 8 } });
     const outFile = path.join(OUT_MODELS, `${spec.id}.glb`);
     await io.write(outFile, doc);
     const size = fs.statSync(outFile).size;
@@ -213,19 +213,53 @@ async function main() {
     if (noLabel.length) console.warn(`⚠️ ${spec.id} 包无标签节点：${noLabel.join('、')}`);
   }
 
-  // 4) 写出标签 + 每包节点/别名表
-  const outLabels = {
-    _meta: {
-      source: '242_lab-human-anatomy（Liyucheng1997）— CC BY-SA 4.0；上游 BodyParts3D（DBCLS）CC BY-SA 2.1 JP；Z-Anatomy CC BY-SA 4.0',
-      commit: 'f81491d245a069fe49882a1770d5bb7342c120c7',
-      builtAt: '2026-12-27',
-      note: '键=GLB 原始节点名；中文名出自全国科学技术名词审定委员会《人体解剖学名词》第二版；简介/功能参考人卫《系统解剖学》第9版，使用前需对照第10版核对',
-    },
-    nodes: labels,
-    packages,
-  };
-  fs.writeFileSync(path.join(OUT_MODELS, 'anatomy-labels.json'), JSON.stringify(outLabels));
-  console.log(`✔ anatomy-labels.json：${(fs.statSync(path.join(OUT_MODELS, 'anatomy-labels.json')).size / 1024).toFixed(0)} KB；包：${Object.entries(packages).map(([k, v]) => `${k}=${v.count}`).join('、')}`);
+  // 4) 每包一个标签文件（体积小、按需加载）+ 全库结构名索引（供题目解析里匹配 3D 结构）
+  const labelsDir = path.join(OUT_MODELS, 'labels');
+  fs.mkdirSync(labelsDir, { recursive: true });
+  for (const spec of SPECS) {
+    const p = packages[spec.id];
+    const nodes = {};
+    for (const n of p.nodes) if (labels[n]) nodes[n] = labels[n];
+    fs.writeFileSync(path.join(labelsDir, spec.id + '.json'), JSON.stringify({
+      _meta: {
+        source: '242_lab-human-anatomy（Liyucheng1997）— CC BY-SA 4.0；上游 BodyParts3D（DBCLS）— CC BY-SA 2.1 JP；Z-Anatomy — CC BY-SA 4.0',
+        commit: 'f81491d245a069fe49882a1770d5bb7342c120c7',
+        note: '中文名出自全国科学技术名词审定委员会《人体解剖学名词》第二版；简介/功能参考人卫《系统解剖学》第9版，使用前需对照第10版核对',
+      },
+      count: p.nodes.length,
+      aliases: p.aliases,
+      nodes,
+    }));
+  }
+  const oldBig = path.join(OUT_MODELS, 'anatomy-labels.json');
+  if (fs.existsSync(oldBig)) fs.unlinkSync(oldBig);
+  // 结构名索引：候选名 → [包 id, 节点名, 显示中文名]
+  // 候选名＝完整中文名、去掉“后尖/前乳头肌/分叉/胸部”等后缀、去掉开头“左/右”，方便解析文字里部分命中
+  const suffixList = ['后尖', '前尖', '隔侧尖', '前半月瓣', '左半月瓣', '右半月瓣', '左冠瓣', '右冠瓣', '无冠瓣', '后乳头肌', '前乳头肌', '隔侧乳头肌', '后静脉', '前静脉', '分叉', '胸部', '腹部', '右后侧支', '室间隔支', '上段', '下段', '前段', '后段', '外侧段', '内侧段', '中段', '上叶', '下叶', '中叶', '左叶', '右叶', '浅部', '深部', '前部', '后部', '上部', '下部', '内侧部', '外侧部', '左部', '右部'];
+  const idx = {};
+  for (const spec of SPECS) {
+    const p = packages[spec.id];
+    for (const n of p.nodes) {
+      const lab = labels[n];
+      if (!lab) continue;
+      const zh = lab.zh;
+      const cands = new Set([zh]);
+      for (const suf of suffixList) {
+        if (zh.endsWith(suf) && zh.length - suf.length >= 2) cands.add(zh.slice(0, -suf.length));
+      }
+      for (const c of [...cands]) {
+        if (/^[左右]/.test(c) && c.length >= 3) cands.add(c.slice(1));
+      }
+      for (const c of cands) {
+        if (c.length < 2) continue;
+        if (!idx[c]) idx[c] = [];
+        if (!idx[c].some((e) => e[0] === spec.id && e[1] === n)) idx[c].push([spec.id, n, zh]);
+      }
+    }
+  }
+  fs.writeFileSync(path.join(OUT_MODELS, 'structure-index.json'), JSON.stringify(idx));
+  const labSize = fs.readdirSync(labelsDir).reduce((t, f) => t + fs.statSync(path.join(labelsDir, f)).size, 0);
+  console.log(`✔ labels/：${SPECS.length} 个文件共 ${(labSize / 1024).toFixed(0)} KB；structure-index.json：${Object.keys(idx).length} 个候选名 ${(fs.statSync(path.join(OUT_MODELS, 'structure-index.json')).size / 1024).toFixed(0)} KB`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -1,8 +1,8 @@
 // 系解通 · 3D 人体模型页（S6.3 起，S6.4 扩展心脏/脑 + 关联知识点/题目/复习计划）
 // 交互：单指旋转、双指缩放/平移、点选高亮 + 结构信息卡、分层显隐、搜索定位、复位
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { BookOpen, Box, CalendarPlus, List, RotateCcw, SquarePen } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { BookOpen, Box, CalendarPlus, EyeOff, Focus, List, RotateCcw, SquarePen } from 'lucide-react'
 import { useProgress } from '@react-three/drei'
 import { BottomSheet, Button, Card, Pill, TopBar, toast } from '../components/ui'
 import ModelViewer, { type ModelViewerHandle } from '../features/anatomy3d/ModelViewer'
@@ -99,21 +99,60 @@ function findCardForStructure(zh: string) {
   return null
 }
 
+// 每个模型包的标签文件（小、按需加载）缓存
+const labelsCache = new Map<string, Promise<LabelsFile | null>>()
+function loadPkgLabels(pkgId: string): Promise<LabelsFile | null> {
+  let pr = labelsCache.get(pkgId)
+  if (!pr) {
+    pr = fetch(publicUrl(`models/labels/${pkgId}.json`))
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+    labelsCache.set(pkgId, pr)
+  }
+  return pr
+}
+
 export default function Anatomy3DPage() {
   const navigate = useNavigate()
   const viewerRef = useRef<ModelViewerHandle | null>(null)
   const { load: loadKnowledge, markNeedReview } = useKnowledgeState()
-  const [pkgId, setPkgId] = useState(MODEL_PACKAGES[0].id)
+  const [params] = useSearchParams()
+  const initPkg = useMemo<ModelPackage>(() => MODEL_PACKAGES.find((p) => p.id === params.get('pkg')) ?? MODEL_PACKAGES[0], [params])
+  const initNode = params.get('node')
+  const [pkgId, setPkgId] = useState(initPkg.id)
   const pkg: ModelPackage = MODEL_PACKAGES.find((p) => p.id === pkgId) ?? MODEL_PACKAGES[0]
   const [labels, setLabels] = useState<LabelsFile | null>(null)
   const [labelsFailed, setLabelsFailed] = useState(false)
-  const [selected, setSelected] = useState<string | null>(null)
-  const [visible, setVisible] = useState<Set<LayerId>>(() => new Set(MODEL_PACKAGES[0].layers.map((l) => l.id)))
+  const [selected, setSelected] = useState<string | null>(initNode || null)
+  const [isolate, setIsolate] = useState(!!initNode)
+  const [ghost, setGhost] = useState(false)
+  const [visible, setVisible] = useState<Set<LayerId>>(() => new Set(initPkg.layers.map((l) => l.id)))
   const [listOpen, setListOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [viewerKey, setViewerKey] = useState(0)
   const [webgl] = useState(supportsWebGL)
   const { active, progress } = useProgress()
+
+  // URL 参数变化（如从题目解析点「去完整 3D 页」进来）：切到对应包并单独显示该结构
+  const paramKey = params.toString()
+  const lastParamRef = useRef(paramKey)
+  useEffect(() => {
+    if (lastParamRef.current === paramKey) return
+    lastParamRef.current = paramKey
+    const pk = MODEL_PACKAGES.find((p) => p.id === params.get('pkg'))
+    const nd = params.get('node')
+    if (pk) {
+      setPkgId(pk.id)
+      setVisible(new Set(pk.layers.map((l) => l.id)))
+      setQuery('')
+      setListOpen(false)
+    }
+    if (nd) {
+      setSelected(nd)
+      setIsolate(true)
+      setGhost(false)
+    }
+  }, [paramKey, params])
 
   useEffect(() => {
     loadKnowledge()
@@ -121,22 +160,25 @@ export default function Anatomy3DPage() {
 
   useEffect(() => {
     let alive = true
-    fetch(publicUrl('models/anatomy-labels.json'))
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('labels ' + r.status))))
-      .then((j: LabelsFile) => {
-        if (alive) setLabels(j)
-      })
-      .catch(() => alive && setLabelsFailed(true))
+    setLabels(null)
+    setLabelsFailed(false)
+    loadPkgLabels(pkg.id).then((l) => {
+      if (!alive) return
+      if (l) setLabels(l)
+      else setLabelsFailed(true)
+    })
     return () => {
       alive = false
     }
-  }, [])
+  }, [pkg.id])
 
   const switchPackage = useCallback((id: string) => {
     const next = MODEL_PACKAGES.find((p) => p.id === id)
     if (!next) return
     setPkgId(id)
     setSelected(null)
+    setIsolate(false)
+    setGhost(false)
     setQuery('')
     setListOpen(false)
     setVisible(new Set(next.layers.map((l) => l.id)))
@@ -153,26 +195,32 @@ export default function Anatomy3DPage() {
 
   const handleSelect = useCallback((name: string | null) => {
     setSelected(name)
+    if (!name) {
+      setIsolate(false)
+      setGhost(false)
+    }
   }, [])
 
   const pickFromList = (name: string) => {
+    // 从列表选结构 = 直接单独显示它（深层结构也能看清）
     setSelected(name)
+    setIsolate(true)
+    setGhost(false)
     setListOpen(false)
-    viewerRef.current?.focusNode(name)
   }
 
-  const aliases = useMemo<Record<string, string>>(() => labels?.packages?.[pkg.id]?.aliases ?? {}, [labels, pkg.id])
+  const aliases = useMemo<Record<string, string>>(() => labels?.aliases ?? {}, [labels])
 
   // 结构列表（只取当前模型包的节点，按分层顺序、再按中文名排序）
   const allNodes = useMemo(() => {
     if (!labels) return []
     const order = new Map(pkg.layers.map((l, i) => [l.id, i]))
-    const names = labels.packages?.[pkg.id]?.nodes ?? Object.values(aliases)
+    const names = Object.keys(labels.nodes)
     return names
       .filter((name) => labels.nodes[name])
       .map((name) => ({ name, info: labels.nodes[name], layer: pkg.classify(name), side: sideOf(name) }))
       .sort((a, b) => (order.get(a.layer)! - order.get(b.layer)!) || a.info.zh.localeCompare(b.info.zh, 'zh-Hans-CN'))
-  }, [labels, aliases, pkg])
+  }, [labels, pkg])
 
   const filteredNodes = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -253,6 +301,8 @@ export default function Anatomy3DPage() {
                 layers={pkg.layers}
                 classify={pkg.classify}
                 visible={visible}
+                isolate={isolate}
+                ghost={ghost}
                 selected={selected}
                 onSelect={handleSelect}
               />
@@ -337,6 +387,34 @@ export default function Anatomy3DPage() {
             {selectedInfo?.sys && <Pill tone="neutral">{selectedInfo.sys}</Pill>}
             {linkedCard && <Pill tone="mint">关联知识卡：{linkedCard.title}</Pill>}
           </div>
+          {selected && (
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                aria-pressed={isolate}
+                onClick={() => {
+                  setIsolate((v) => !v)
+                  setGhost(false)
+                }}
+                className={`flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-colors ${
+                  isolate ? 'border-transparent bg-primary text-white' : 'border-line bg-bg text-ink-2'
+                }`}
+              >
+                <Focus size={15} /> {isolate ? '恢复全部结构' : '只看这个结构'}
+              </button>
+              <button
+                type="button"
+                aria-pressed={ghost && !isolate}
+                disabled={isolate}
+                onClick={() => setGhost((v) => !v)}
+                className={`flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-colors disabled:opacity-40 ${
+                  ghost && !isolate ? 'border-transparent bg-lavender/80 text-ink' : 'border-line bg-bg text-ink-2'
+                }`}
+              >
+                <EyeOff size={15} /> {ghost && !isolate ? '关闭半透明' : '其余半透明'}
+              </button>
+            </div>
+          )}
           {selectedInfo ? (
             <>
               {selectedInfo.intro && (
@@ -405,7 +483,7 @@ export default function Anatomy3DPage() {
             </div>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-ink-2">
-            点一下画面里的结构（或从「结构列表」里搜索名称），会高亮并显示它的名称、位置与功能；还能一键跳到对应知识点卡、练相关题、加入复习计划。
+            点一下画面里的结构，或在「结构列表」里搜索名称（列表选中会自动只显示它，里面藏着的深层结构也看得清）；选中后可切换「只看这个结构」「其余半透明」，还能一键跳到知识点卡、练相关题、加入复习计划。
           </p>
         </Card>
       )}
@@ -420,6 +498,8 @@ export default function Anatomy3DPage() {
           onClick={() => {
             setVisible(new Set(pkg.layers.map((l) => l.id)))
             setSelected(null)
+            setIsolate(false)
+            setGhost(false)
             viewerRef.current?.resetView()
           }}
         >
