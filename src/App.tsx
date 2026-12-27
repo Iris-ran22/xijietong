@@ -17,6 +17,10 @@ import ReviewPage from './pages/ReviewPage'
 import CheckinPage from './pages/CheckinPage'
 import PomodoroPage from './pages/PomodoroPage'
 import StatsPage from './pages/StatsPage'
+import SettingsPage from './pages/SettingsPage'
+import BackupPage from './pages/BackupPage'
+import InstallGuidePage from './pages/InstallGuidePage'
+import AboutPage from './pages/AboutPage'
 
 // 系解通 · 路由（HashRouter：静态托管零配置，刷新不 404）
 export default function App() {
@@ -48,6 +52,11 @@ export default function App() {
         <Route path="/pomodoro" element={<PomodoroPage />} />
         {/* 学习统计 */}
         <Route path="/stats" element={<StatsPage />} />
+        {/* 我的 → 设置 / 备份 / 安装教程 / 关于 */}
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/backup" element={<BackupPage />} />
+        <Route path="/install" element={<InstallGuidePage />} />
+        <Route path="/about" element={<AboutPage />} />
         {/* 组件预览页：只在开发环境存在 */}
         {import.meta.env.DEV && <Route path="/preview" element={<PreviewPage />} />}
       </Routes>
