@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Box, ChevronRight, Search, X } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
 import { Card, EmptyState, Pill } from '../components/ui'
@@ -34,19 +34,50 @@ function matchSnippet(card: { title: string; summary: string; holistic: string; 
 
 // 知识首页：搜索 + 章节目录（每章带掌握进度条）
 export default function KnowledgePage() {
-  const [query, setQuery] = useState('')
+  // 搜索词同时存在本地状态（输入框即时响应）和地址栏 ?q= 里：
+  // 进 3D 模型 / 知识卡再返回时，搜索词、搜索结果都还在，不用重新搜
+  const [sp, setSp] = useSearchParams()
+  const [query, setQueryState] = useState(() => sp.get('q') ?? '')
+  const setQuery = useCallback(
+    (v: string) => {
+      // 主动改搜索词时清掉旧的滚动位置记录
+      setQueryState((prev) => {
+        if (v !== prev) sessionStorage.removeItem('xjt:knowledge-scroll')
+        return v
+      })
+      setSp(v ? { q: v } : {}, { replace: true })
+    },
+    [setSp],
+  )
+  // 地址栏 q 被外部改变（如前进/后退或直接打开链接）时同步到输入框
+  useEffect(() => {
+    const cur = sp.get('q') ?? ''
+    setQueryState((prev) => (prev === cur ? prev : cur))
+  }, [sp])
   const [structHits, setStructHits] = useState<{ pkg: string; node: string; zh: string }[]>([])
+  const [hitsReady, setHitsReady] = useState(false)
   const { states, load } = useKnowledgeState()
 
   useEffect(() => {
     load()
   }, [load])
 
+  // 记住搜索结果的滚动位置：只在离开页面（卸载）时保存，返回后恢复
+  const queryRef = useRef(query)
+  queryRef.current = query
+  useEffect(() => {
+    return () => {
+      if (queryRef.current.trim()) sessionStorage.setItem('xjt:knowledge-scroll', String(window.scrollY))
+    }
+  }, [])
+
   // 搜索时同时查 3D 模型里的结构名（中文/候选名）
   useEffect(() => {
+    setHitsReady(false)
     const q = query.trim()
     if (!q) {
       setStructHits([])
+      setHitsReady(true)
       return
     }
     let alive = true
@@ -69,6 +100,7 @@ export default function KnowledgePage() {
         if (out.length >= 10) break
       }
       setStructHits(out)
+      setHitsReady(true)
     })
     return () => {
       alive = false
@@ -76,6 +108,20 @@ export default function KnowledgePage() {
   }, [query])
 
   const results = useMemo(() => searchCards(query), [query])
+
+  // 从 3D/知识卡返回时，等搜索结果出来后恢复刚才的滚动位置（只恢复一次）
+  const restoredScroll = useRef(false)
+  useEffect(() => {
+    if (restoredScroll.current || !query.trim() || !hitsReady) return
+    if (structHits.length === 0 && results.length === 0) return
+    restoredScroll.current = true
+    const saved = Number(sessionStorage.getItem('xjt:knowledge-scroll') || 0)
+    if (saved > 0) {
+      // 等结果列表渲染出来后再滚动
+      requestAnimationFrame(() => window.scrollTo(0, saved))
+    }
+  }, [hitsReady, structHits, results, query])
+
   const searching = query.trim().length > 0
   const onlyDemo = ALL_CARDS.every(isDemoCard)
 
