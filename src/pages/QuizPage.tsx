@@ -82,7 +82,7 @@ export default function QuizPage() {
 
   return (
     <>
-      <PageHeader title="刷题" subtitle="刷题 · 即时解析 · 错题本" />
+      <PageHeader title="刷题" subtitle="刷题 · 交卷看解析 · 错题本" />
 
       {resume && (
         <Card accent="mint" className="mb-4">

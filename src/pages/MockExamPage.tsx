@@ -62,7 +62,7 @@ export default function MockExamPage() {
             每题 <span className="font-semibold text-ink">{MOCK_SECONDS_PER_QUESTION} 秒</span>，顶部显示倒计时；
             <span className="font-semibold text-ink">时间到自动交卷</span>
           </li>
-          <li>作答后即时判分并显示解析（和平时练习一致），中途退出会保留进度可续答</li>
+          <li>作答时不显示答案；交卷后统一出分，并逐题查看答案与解析（和平时练习一致）；中途退出会保留进度可续答</li>
           <li>交卷后出分：客观题得分 + 各章节表现（正确率低的排前面，方便查漏）</li>
           <li>答错和自评"忘了"的题自动进入错题本与复习计划</li>
         </ul>

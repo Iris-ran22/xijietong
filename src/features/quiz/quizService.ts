@@ -1,6 +1,7 @@
 // 系解通 · 刷题会话服务：创建会话、提交作答（判分 + 题目状态 + 复习排程 + 答题记录 + 会话保存）
 // 界面层（答题页、错题本、复习流程）都通过这里读写，保证"刷题 ↔ 知识 ↔ 复习计划"联动一致。
 import type { Question } from '../../content/types'
+import { getQuestion } from '../../content'
 import { applyResultToState, gradeQuestion, type GradeResult, type UserAnswer } from '../../lib/quizLogic'
 import { applyAnswer, applyRating, createSchedule } from '../../lib/scheduler'
 import { toDateKey } from '../../lib/dates'
@@ -67,6 +68,24 @@ export async function createQuizSession(opts: {
   return repo.saveQuizSession(rec)
 }
 
+/** 保存草稿（不判分、不显示对错）：做题过程中选择/填写的答案，用于交卷和续答 */
+export async function saveDraftAnswer(
+  session: QuizSessionRecord,
+  questionId: string,
+  draft: StoredAnswer,
+  now = Date.now(),
+): Promise<QuizSessionRecord> {
+  const prev = getStoredAnswer(session, questionId)
+  const merged: StoredAnswer = { ...prev, ...draft }
+  const stored: StoredAnswer = {
+    selected: merged.selected,
+    judge: merged.judge,
+    text: merged.text,
+  }
+  const next: QuizSessionRecord = { ...session, answers: { ...session.answers, [questionId]: stored }, updatedAt: now }
+  return repo.saveQuizSession(next)
+}
+
 /** 保存当前题号（切题时调用） */
 export async function saveSessionIndex(session: QuizSessionRecord, index: number): Promise<QuizSessionRecord> {
   const next: QuizSessionRecord = { ...session, index, updatedAt: Date.now() }
@@ -128,14 +147,18 @@ export async function revealSubjectiveAnswer(session: QuizSessionRecord, q: Ques
   return nextSession
 }
 
-/** 主观题三档自评：更新题目状态 → 更新复习排程（有排程按三档推进；没有排程时 模糊/忘了 会新建，记得 不入排程）→ 记答题记录 → 存会话 */
-export async function rateSubjective(
-  session: QuizSessionRecord,
+/**
+ * 主观题三档自评的核心：更新题目状态 → 更新复习排程（有排程按三档推进；没有排程时 模糊/忘了 会新建，记得 不入排程）→ 记答题记录
+ * 不碰会话（交卷后的结果页、复习流程都直接用它）
+ */
+export async function recordSubjectiveRating(
   q: Question,
   rating: SelfRating,
+  mode: string,
+  textAnswer: string | undefined,
   durationMs: number,
   now = Date.now(),
-): Promise<QuizSessionRecord> {
+): Promise<void> {
   const today = toDateKey(now)
   const settings = await repo.getSettings()
 
@@ -152,23 +175,66 @@ export async function rateSubjective(
   }
   if (nextSched) await repo.saveSchedule(nextSched)
 
-  const draft = getStoredAnswer(session, q.id)
   await repo.addAttempt({
     questionId: q.id,
-    mode: session.mode,
+    mode,
     selected: null,
-    textAnswer: draft.text,
+    textAnswer,
     correct: null,
     selfRating: rating,
     durationMs,
     at: now,
     date: today,
   })
+}
 
+/** 主观题三档自评（会话内）：记录自评并保存会话 */
+export async function rateSubjective(
+  session: QuizSessionRecord,
+  q: Question,
+  rating: SelfRating,
+  durationMs: number,
+  now = Date.now(),
+): Promise<QuizSessionRecord> {
+  const draft = getStoredAnswer(session, q.id)
+  await recordSubjectiveRating(q, rating, session.mode, draft.text, durationMs, now)
   const stored: StoredAnswer = { ...draft, submitted: true, correct: null, selfRating: rating }
   const nextSession: QuizSessionRecord = { ...session, answers: { ...session.answers, [q.id]: stored }, updatedAt: now }
   await repo.saveQuizSession(nextSession)
   return nextSession
+}
+
+/**
+ * 交卷：把整套题统一判分并落库。
+ * - 客观题：作答了的才判分（更新状态/错题本/排程/答题记录）；没作答的跳过（记为未答，不算错、不进错题本）
+ * - 主观题：写了字的标记为已提交（结果页可自评）；没写的保持未作答
+ * 返回更新后的会话（结果页用内存里的这份数据展示），调用方随后删除 quizSessions 里的会话记录。
+ */
+export async function finalizeQuiz(session: QuizSessionRecord, now = Date.now()): Promise<QuizSessionRecord> {
+  let cur = session
+  const perQDuration = Math.max(0, Math.round((now - session.startedAt) / Math.max(1, session.questionIds.length)))
+  for (const qid of session.questionIds) {
+    const q = getQuestion(qid)
+    if (!q) continue
+    const draft = getStoredAnswer(cur, qid)
+    if (draft.submitted) continue
+    if (q.type === 'term' || q.type === 'short') {
+      if ((draft.text ?? '').trim().length > 0) {
+        cur = await revealSubjectiveAnswer(cur, q, { text: draft.text }, now)
+      }
+      continue
+    }
+    const hasAnswer =
+      q.type === 'single' || q.type === 'multiple'
+        ? (draft.selected?.length ?? 0) > 0
+        : q.type === 'judge'
+          ? typeof draft.judge === 'boolean'
+          : (draft.text ?? '').trim().length > 0
+    if (!hasAnswer) continue
+    const { session: next } = await submitObjective(cur, q, draft, perQDuration, now)
+    cur = next
+  }
+  return repo.saveQuizSession(cur)
 }
 
 export interface SessionSummary {
