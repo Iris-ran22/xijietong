@@ -159,7 +159,7 @@ export default function KnowledgePage() {
               const ch = getChapter(card.chapter)
               const sec = getSection(card.chapter, card.section)
               return (
-                <Link key={card.id} to={`/knowledge/card/${card.id}`} className="block">
+                <Link key={card.id} to={`/knowledge/card/${card.id}${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`} className="block">
                   <Card accent={ch?.color}>
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-semibold text-ink"><Highlight text={card.title} query={query} /></p>

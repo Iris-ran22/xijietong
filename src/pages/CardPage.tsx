@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CircleCheck, Layers, Lightbulb, MapPin, RotateCcw, Sparkles, SquarePen, Star } from 'lucide-react'
 import { Button, EmptyState, Pill, TopBar, toast } from '../components/ui'
+import Highlight from '../components/ui/Highlight'
 import { getCard, getChapter, getQuestionsByKnowledge, getSection, isDemoCard } from '../content'
 import type { LocalMemory } from '../content/types'
 import { useKnowledgeState } from '../features/knowledge/useKnowledgeState'
@@ -22,6 +23,8 @@ const MASTERY_LABEL = ['生疏', '熟悉', '掌握', '已牢记'] as const
 // 知识点卡页：5 个记忆视角切换 + 收藏 / 需复习 / 已掌握
 export default function CardPage() {
   const { cardId } = useParams()
+  const [sp] = useSearchParams()
+  const query = sp.get('q') ?? ''
   const navigate = useNavigate()
   const card = getCard(cardId ?? '')
   const { states, load, toggleFavorite, markMastered, markNeedReview } = useKnowledgeState()
@@ -45,7 +48,7 @@ export default function CardPage() {
       <TopBar title="知识点" />
 
       <header className="mb-3">
-        <h2 className="text-xl leading-snug font-bold text-ink">{card.title}</h2>
+        <h2 className="text-xl leading-snug font-bold text-ink"><Highlight text={card.title} query={query} /></h2>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <Pill tone="neutral">
             {chapter?.title}
@@ -66,6 +69,17 @@ export default function CardPage() {
         </div>
         {card.source.length > 0 && <p className="mt-2 text-xs text-ink-3">来源：{card.source.join(' · ')}</p>}
       </header>
+
+      {query.trim() && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl bg-cream/70 px-3 py-2 text-xs text-ink-2">
+          <span>
+            已标红搜索词「<span className="font-bold" style={{ color: '#D64545' }}>{query.trim()}</span>」（五个记忆模块都会标出）
+          </span>
+          <button type="button" onClick={() => navigate(`/knowledge/card/${card.id}`)} className="flex h-9 shrink-0 items-center rounded-full bg-surface px-3 font-semibold text-ink-2 active:scale-95">
+            清除
+          </button>
+        </div>
+      )}
 
       {/* 5 个记忆视角切换（横向可滑） */}
       <div
@@ -97,17 +111,17 @@ export default function CardPage() {
                 <Layers size={16} className="text-primary" />
                 <h3 className="text-sm font-bold text-ink">模块总结</h3>
               </div>
-              <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{card.summary}</p>
+              <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink"><Highlight text={card.summary} query={query} /></p>
             </div>
             {card.confusables?.map((c) => (
               <div key={c.对比项} className="rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
                 <div className="mb-2 flex items-center gap-1.5">
                   <Sparkles size={16} className="text-error" />
-                  <h3 className="text-sm font-bold text-ink">易混对比 · {c.对比项}</h3>
+                  <h3 className="text-sm font-bold text-ink">易混对比 · <Highlight text={c.对比项} query={query} /></h3>
                 </div>
                 <ul className="list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-ink">
                   {c.要点.map((p, i) => (
-                    <li key={i}>{p}</li>
+                    <li key={i}><Highlight text={p} query={query} /></li>
                   ))}
                 </ul>
               </div>
@@ -121,7 +135,7 @@ export default function CardPage() {
               <Layers size={16} className="text-primary" />
               <h3 className="text-sm font-bold text-ink">整体记忆 · 先见森林，再见树木</h3>
             </div>
-            <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{card.holistic}</p>
+            <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink"><Highlight text={card.holistic} query={query} /></p>
           </div>
         )}
 
@@ -131,7 +145,7 @@ export default function CardPage() {
               <Lightbulb size={16} className="text-primary" />
               <h3 className="text-sm font-bold text-ink">理解性记忆 · 想明白就不怕忘</h3>
             </div>
-            <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{card.understanding}</p>
+            <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink"><Highlight text={card.understanding} query={query} /></p>
           </div>
         )}
 
@@ -142,7 +156,7 @@ export default function CardPage() {
                 <Lightbulb size={16} className="text-warning" />
                 <h3 className="text-sm font-bold text-ink">口诀</h3>
               </div>
-              <p className="text-lg leading-loose font-bold tracking-wide text-ink">{card.mnemonic.口诀}</p>
+              <p className="text-lg leading-loose font-bold tracking-wide text-ink"><Highlight text={card.mnemonic.口诀} query={query} /></p>
             </div>
             <div className="rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
               <h3 className="mb-2 text-sm font-bold text-ink">逐句解释</h3>
@@ -152,7 +166,7 @@ export default function CardPage() {
                     <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">
                       {i + 1}
                     </span>
-                    <span>{line}</span>
+                    <span><Highlight text={line} query={query} /></span>
                   </li>
                 ))}
               </ol>
@@ -171,7 +185,7 @@ export default function CardPage() {
                     <MapPin size={15} className="text-primary" />
                     <h3 className="text-sm font-bold text-ink">{k}</h3>
                   </div>
-                  <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{card.local[k]}</p>
+                  <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink"><Highlight text={card.local[k] ?? ''} query={query} /></p>
                 </div>
               ))}
             </div>
