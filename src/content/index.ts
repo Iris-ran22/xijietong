@@ -1,5 +1,6 @@
-// 系解通 · 内容读取入口（界面只通过这里拿章节与知识卡，不直接 import _demo）
-// S5 接入正式内容时：在 ALL_CARDS 里合并正式知识卡即可，界面无需改动。
+// 系解通 · 内容读取入口（界面只通过这里拿章节、知识卡与题目，不直接 import _demo）
+// 正式内容放在 src/content/knowledge/*.json（知识卡数组）与 src/content/questions/*.json（题目数组）；
+// 只要出现正式内容文件，就整体替换掉开发期的占位示例（_demo 只在没有正式内容时兜底）。
 import { CHAPTERS } from './chapters'
 import type { Chapter, KnowledgeCard, Question, Section } from './types'
 import { DEMO_KNOWLEDGE } from './_demo/knowledge'
@@ -7,11 +8,25 @@ import { DEMO_QUESTIONS } from './_demo/questions'
 
 export { CHAPTERS }
 
-/** 全部知识卡（目前只有占位示例；S5 起合并正式内容） */
-export const ALL_CARDS: KnowledgeCard[] = [...DEMO_KNOWLEDGE]
+function flattenModules<T>(mods: Record<string, unknown>): T[] {
+  const out: T[] = []
+  for (const mod of Object.values(mods)) {
+    if (Array.isArray(mod)) out.push(...(mod as T[]))
+    else if (mod && typeof mod === 'object') out.push(mod as T)
+  }
+  return out
+}
 
-/** 全部题目（目前只有占位示例；S5 起合并正式内容） */
-export const ALL_QUESTIONS: Question[] = [...DEMO_QUESTIONS]
+const realKnowledgeModules = import.meta.glob('./knowledge/*.json', { eager: true, import: 'default' })
+const realQuestionModules = import.meta.glob('./questions/*.json', { eager: true, import: 'default' })
+const REAL_CARDS = flattenModules<KnowledgeCard>(realKnowledgeModules)
+const REAL_QUESTIONS = flattenModules<Question>(realQuestionModules)
+
+/** 全部知识卡：有正式内容用正式的，否则用占位示例 */
+export const ALL_CARDS: KnowledgeCard[] = REAL_CARDS.length > 0 ? REAL_CARDS : [...DEMO_KNOWLEDGE]
+
+/** 全部题目：有正式内容用正式的，否则用占位示例 */
+export const ALL_QUESTIONS: Question[] = REAL_QUESTIONS.length > 0 ? REAL_QUESTIONS : [...DEMO_QUESTIONS]
 
 export function isDemoQuestion(q: Pick<Question, 'id'>): boolean {
   return q.id.startsWith('demo-')

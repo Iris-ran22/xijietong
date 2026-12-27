@@ -11,7 +11,9 @@
     "test": "vitest run",
     "log": "node tools/log.mjs",
     "icons": "node tools/gen-icons.mjs",
-    "shot": "node tools/shot.mjs"
+    "shot": "node tools/shot.mjs",
+    "validate:content": "node tools/validate-content.mjs",
+    "pdf2png": "node tools/pdf2png.mjs"
   },
   "dependencies": {
     "date-fns": "^4.4.0",
@@ -23,12 +25,14 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "fake-indexeddb": "^6.2.9",
+    "pdfjs-dist": "^6.5.438",
     "puppeteer-core": "^26.3.0",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
