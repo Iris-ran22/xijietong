@@ -15,6 +15,7 @@ import StudyPage from './pages/StudyPage'
 import MockExamPage from './pages/MockExamPage'
 import ReviewPage from './pages/ReviewPage'
 import CheckinPage from './pages/CheckinPage'
+import PomodoroPage from './pages/PomodoroPage'
 
 // 系解通 · 路由（HashRouter：静态托管零配置，刷新不 404）
 export default function App() {
@@ -42,6 +43,8 @@ export default function App() {
         <Route path="/review" element={<ReviewPage />} />
         {/* 打卡页：月历 / 徽章 / 日历提醒导出 */}
         <Route path="/checkin" element={<CheckinPage />} />
+        {/* 番茄钟 */}
+        <Route path="/pomodoro" element={<PomodoroPage />} />
         {/* 组件预览页：只在开发环境存在 */}
         {import.meta.env.DEV && <Route path="/preview" element={<PreviewPage />} />}
       </Routes>

@@ -240,7 +240,7 @@ export default function TodayPage() {
         </div>
         <button
           type="button"
-          onClick={() => toast('番茄钟将在 S3.4 上线（专注计时、提示音、记录）')}
+          onClick={() => navigate('/pomodoro')}
           className="flex flex-col items-center rounded-[20px] bg-surface p-4 text-center shadow-[var(--shadow-card)] transition-transform active:scale-[0.97]"
         >
           <span className="flex size-14 items-center justify-center rounded-full bg-sky/70 text-ink">
