@@ -1,0 +1,221 @@
+import { useEffect, useState } from 'react'
+import { Navigate, useParams } from 'react-router-dom'
+import { CircleCheck, Layers, Lightbulb, MapPin, RotateCcw, Sparkles, Star } from 'lucide-react'
+import { Button, EmptyState, Pill, TopBar, toast } from '../components/ui'
+import { getCard, getChapter, getSection, isDemoCard } from '../content'
+import type { LocalMemory } from '../content/types'
+import { useKnowledgeState } from '../features/knowledge/useKnowledgeState'
+
+const LENSES = [
+  { key: 'summary', label: '模块总结' },
+  { key: 'holistic', label: '整体记忆' },
+  { key: 'understanding', label: '理解性记忆' },
+  { key: 'mnemonic', label: '口诀记忆' },
+  { key: 'local', label: '局部记忆' },
+] as const
+type LensKey = (typeof LENSES)[number]['key']
+
+const LOCAL_ROWS: (keyof LocalMemory)[] = ['位置', '形态', '毗邻', '血供神经', '临床联系', '标本辨认']
+const MASTERY_LABEL = ['生疏', '熟悉', '掌握', '已牢记'] as const
+
+// 知识点卡页：5 个记忆视角切换 + 收藏 / 需复习 / 已掌握
+export default function CardPage() {
+  const { cardId } = useParams()
+  const card = getCard(cardId ?? '')
+  const { states, load, toggleFavorite, markMastered, markNeedReview } = useKnowledgeState()
+  const [lens, setLens] = useState<LensKey>('summary')
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  if (!card) return <Navigate to="/knowledge" replace />
+
+  const state = states[card.id]
+  const chapter = getChapter(card.chapter)
+  const section = getSection(card.chapter, card.section)
+  const favorite = state?.favorite ?? false
+  const localRows = LOCAL_ROWS.filter((k) => card.local[k]?.trim())
+
+  return (
+    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-36">
+      <TopBar title="知识点" />
+
+      <header className="mb-3">
+        <h2 className="text-xl leading-snug font-bold text-ink">{card.title}</h2>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <Pill tone="neutral">
+            {chapter?.title}
+            {section ? ` · ${section.title}` : ''}
+          </Pill>
+          {isDemoCard(card) && <Pill tone="neutral">示例</Pill>}
+          {card.oral && <Pill tone="pink">口腔重点</Pill>}
+          {card.teacherStar && (
+            <Pill tone="cream">
+              <Star size={12} /> 老师强调
+            </Pill>
+          )}
+          <Pill tone="mint">
+            {'★'.repeat(card.examWeight)}
+            {'☆'.repeat(3 - card.examWeight)} 重点
+          </Pill>
+          {state && <Pill tone="primary">{MASTERY_LABEL[state.mastery]}</Pill>}
+        </div>
+        {card.source.length > 0 && <p className="mt-2 text-xs text-ink-3">来源：{card.source.join(' · ')}</p>}
+      </header>
+
+      {/* 5 个记忆视角切换（横向可滑） */}
+      <div
+        role="tablist"
+        aria-label="记忆视角"
+        className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {LENSES.map((l) => (
+          <button
+            key={l.key}
+            type="button"
+            role="tab"
+            aria-selected={lens === l.key}
+            onClick={() => setLens(l.key)}
+            className={`h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${
+              lens === l.key ? 'bg-primary text-white shadow-[var(--shadow-card)]' : 'bg-surface text-ink-2 shadow-[var(--shadow-card)]'
+            }`}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+
+      <section role="tabpanel" className="min-h-[50dvh]">
+        {lens === 'summary' && (
+          <div className="grid gap-3">
+            <div className="rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
+              <div className="mb-2 flex items-center gap-1.5">
+                <Layers size={16} className="text-primary" />
+                <h3 className="text-sm font-bold text-ink">模块总结</h3>
+              </div>
+              <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{card.summary}</p>
+            </div>
+            {card.confusables?.map((c) => (
+              <div key={c.对比项} className="rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
+                <div className="mb-2 flex items-center gap-1.5">
+                  <Sparkles size={16} className="text-error" />
+                  <h3 className="text-sm font-bold text-ink">易混对比 · {c.对比项}</h3>
+                </div>
+                <ul className="list-disc space-y-1 pl-5 text-[15px] leading-relaxed text-ink">
+                  {c.要点.map((p, i) => (
+                    <li key={i}>{p}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {lens === 'holistic' && (
+          <div className="rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
+            <div className="mb-2 flex items-center gap-1.5">
+              <Layers size={16} className="text-primary" />
+              <h3 className="text-sm font-bold text-ink">整体记忆 · 先见森林，再见树木</h3>
+            </div>
+            <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{card.holistic}</p>
+          </div>
+        )}
+
+        {lens === 'understanding' && (
+          <div className="rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
+            <div className="mb-2 flex items-center gap-1.5">
+              <Lightbulb size={16} className="text-primary" />
+              <h3 className="text-sm font-bold text-ink">理解性记忆 · 想明白就不怕忘</h3>
+            </div>
+            <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{card.understanding}</p>
+          </div>
+        )}
+
+        {lens === 'mnemonic' && (
+          <div className="grid gap-3">
+            <div className="rounded-[20px] bg-cream/70 p-4 shadow-[var(--shadow-card)]">
+              <div className="mb-2 flex items-center gap-1.5">
+                <Lightbulb size={16} className="text-warning" />
+                <h3 className="text-sm font-bold text-ink">口诀</h3>
+              </div>
+              <p className="text-lg leading-loose font-bold tracking-wide text-ink">{card.mnemonic.口诀}</p>
+            </div>
+            <div className="rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
+              <h3 className="mb-2 text-sm font-bold text-ink">逐句解释</h3>
+              <ol className="grid gap-2.5">
+                {card.mnemonic.逐句解释.map((line, i) => (
+                  <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed text-ink">
+                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary">
+                      {i + 1}
+                    </span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        )}
+
+        {lens === 'local' &&
+          (localRows.length === 0 ? (
+            <EmptyState emoji="📝" title="这张卡暂无局部记忆内容" description="正式内容会在 S5 整理后补充" />
+          ) : (
+            <div className="grid gap-3">
+              {localRows.map((k) => (
+                <div key={k} className="rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
+                  <div className="mb-1.5 flex items-center gap-1.5">
+                    <MapPin size={15} className="text-primary" />
+                    <h3 className="text-sm font-bold text-ink">{k}</h3>
+                  </div>
+                  <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{card.local[k]}</p>
+                </div>
+              ))}
+            </div>
+          ))}
+      </section>
+
+      {/* 底部操作栏：收藏 / 需复习 / 已掌握 */}
+      <div
+        className="fixed bottom-0 left-1/2 z-20 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-surface/95 px-4 pt-3 backdrop-blur"
+        style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+      >
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={favorite}
+            onClick={async () => {
+              const fav = await toggleFavorite(card.id)
+              toast(fav ? '已收藏' : '已取消收藏')
+            }}
+            className={`flex h-12 shrink-0 items-center gap-1.5 rounded-2xl px-3.5 text-sm font-semibold transition-transform active:scale-[0.97] ${
+              favorite ? 'bg-cream/80 text-warning' : 'border border-line bg-bg text-ink-2'
+            }`}
+          >
+            <Star size={18} style={favorite ? { fill: 'var(--color-warning)' } : undefined} />
+            {favorite ? '已收藏' : '收藏'}
+          </button>
+          <Button
+            variant="secondary"
+            className="flex-1 px-2"
+            onClick={async () => {
+              await markNeedReview(card.id)
+              toast('已加入复习计划，明天提醒你复习')
+            }}
+          >
+            <RotateCcw size={17} /> 需复习
+          </Button>
+          <Button
+            className="flex-1 px-2"
+            onClick={async () => {
+              await markMastered(card.id)
+              toast('标记为已掌握，已加入复习计划', 'success')
+            }}
+          >
+            <CircleCheck size={17} /> 已掌握
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}

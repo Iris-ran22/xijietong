@@ -6,6 +6,8 @@ import QuizPage from './pages/QuizPage'
 import KnowledgePage from './pages/KnowledgePage'
 import MePage from './pages/MePage'
 import PreviewPage from './pages/PreviewPage'
+import ChapterPage from './pages/ChapterPage'
+import CardPage from './pages/CardPage'
 
 // 系解通 · 路由（HashRouter：静态托管零配置，刷新不 404）
 export default function App() {
@@ -20,6 +22,9 @@ export default function App() {
           <Route path="/me" element={<MePage />} />
           <Route path="*" element={<Navigate to="/today" replace />} />
         </Route>
+        {/* 知识模块二级页：不带底部导航，有自己的返回顶栏 */}
+        <Route path="/knowledge/chapter/:chapterId" element={<ChapterPage />} />
+        <Route path="/knowledge/card/:cardId" element={<CardPage />} />
         {/* 组件预览页：只在开发环境存在 */}
         {import.meta.env.DEV && <Route path="/preview" element={<PreviewPage />} />}
       </Routes>

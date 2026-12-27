@@ -62,3 +62,64 @@ export interface Question {
 export function isObjectiveType(type: QuestionType): boolean {
   return type === 'single' || type === 'multiple' || type === 'judge' || type === 'blank'
 }
+
+// ───────────────────────── 章节树与知识点卡 ─────────────────────────
+
+/** 马卡龙色名（用于章节色条、标签） */
+export type MacaronColor = 'mint' | 'pink' | 'cream' | 'lavender' | 'sky' | 'coral'
+
+export interface Section {
+  id: string
+  title: string
+}
+
+export interface Chapter {
+  id: string
+  title: string
+  color: MacaronColor
+  sections: Section[]
+}
+
+/** 局部记忆：单个结构的要点（都可有可无，空的不显示） */
+export interface LocalMemory {
+  位置?: string
+  形态?: string
+  毗邻?: string
+  血供神经?: string
+  临床联系?: string
+  标本辨认?: string
+}
+
+export interface Mnemonic {
+  口诀: string
+  逐句解释: string[]
+}
+
+export interface Confusable {
+  对比项: string
+  要点: string[]
+}
+
+/** 知识点卡（5 个记忆视角 + 易混对比） */
+export interface KnowledgeCard {
+  id: string
+  chapter: string
+  section: string
+  title: string
+  /** 重要程度 1..3（对应 ★ / ★★ / ★★★） */
+  examWeight: 1 | 2 | 3
+  /** 口腔专业重点 */
+  oral?: boolean
+  /** 老师在资料里强调的 */
+  teacherStar?: boolean
+  summary: string
+  holistic: string
+  understanding: string
+  mnemonic: Mnemonic
+  local: LocalMemory
+  confusables?: Confusable[]
+  linkedQuestions?: string[]
+  modelIds?: string[]
+  source: string[]
+  quoteStatus?: QuoteStatus
+}
