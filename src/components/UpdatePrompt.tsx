@@ -6,7 +6,7 @@ import { toast } from './ui'
  * PWA 更新提示（放在 App 根组件里一次即可）：
  * - 首次缓存完成：轻提示"已缓存完成，没网也能用了"
  * - 发布新版本后用户再打开：底部弹出"系解通有新内容啦 · 立即更新 / 稍后"，点立即更新会刷新到新版本（学习数据不受影响）
- * - 每小时静默检查一次更新
+ * - 更新按钮及时出现：注册后立即检查一次，之后每 30 秒检查一次；切回前台 / 窗口获得焦点 / 网络恢复时也立即检查
  */
 export default function UpdatePrompt() {
   const {
@@ -15,9 +15,15 @@ export default function UpdatePrompt() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_swUrl, registration) {
-      if (registration) {
-        setInterval(() => void registration.update(), 60 * 60 * 1000)
-      }
+      if (!registration) return
+      const check = () => void registration.update().catch(() => {})
+      check()
+      setInterval(check, 30 * 1000)
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check()
+      })
+      window.addEventListener('focus', check)
+      window.addEventListener('online', check)
     },
   })
 

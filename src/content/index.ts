@@ -25,7 +25,7 @@ const REAL_QUESTIONS = flattenModules<Question>(realQuestionModules)
 /** 全部知识卡：有正式内容用正式的，否则用占位示例 */
 export const ALL_CARDS: KnowledgeCard[] = REAL_CARDS.length > 0 ? REAL_CARDS : [...DEMO_KNOWLEDGE]
 
-/** 教材知识卡（不含 ch8 实验要点）：实验要点统一放在「刷题」页「实验要点」入口，不参与建议新学 / 每日口诀 / 复习计划推荐 */
+/** 教材知识卡（不含 ch8 实验要点）：实验要点统一放在「刷题」页「实验要点」入口，不参与每日口诀 / 复习计划推荐 */
 export const TEXTBOOK_CARDS: KnowledgeCard[] = ALL_CARDS.filter((c) => c.chapter !== 'ch8')
 
 /** 全部题目：有正式内容用正式的，否则用占位示例 */
@@ -106,6 +106,41 @@ export function searchCards(query: string, cards: KnowledgeCard[] = ALL_CARDS): 
   if (terms.length === 0) return []
   return cards.filter((card) => {
     const hay = cardHaystack(card)
+    return terms.every((t) => hay.includes(t))
+  })
+}
+
+/** 题目全文（用于搜索）：题干 + 选项 + 答案 + 解析 + 教材原文 */
+export function questionHaystack(q: Question): string {
+  const ans = Array.isArray(q.answer)
+    ? q.answer.join(' ')
+    : typeof q.answer === 'boolean'
+      ? q.answer
+        ? '对 正确'
+        : '错 错误'
+      : typeof q.answer === 'string'
+        ? q.answer
+        : `${q.answer.标准答案} ${q.answer.关键词.join(' ')}`
+  const parts: string[] = [
+    q.stem,
+    ...(q.options ?? []),
+    ans,
+    q.explanation.正确理由,
+    q.explanation.错项辨析 ?? '',
+    q.explanation.记忆提示 ?? '',
+    q.explanation.临床联系 ?? '',
+    q.textbookQuote?.原文 ?? '',
+    q.textbookQuote?.出处 ?? '',
+  ]
+  return parts.join('\n').toLowerCase()
+}
+
+/** 搜索题目：在题干/选项/答案/解析/教材原文里找关键词（空格分隔多个词需全部命中；不含实物复习图片题） */
+export function searchQuestions(query: string, questions: Question[] = QUIZ_QUESTIONS): Question[] {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (terms.length === 0) return []
+  return questions.filter((q) => {
+    const hay = questionHaystack(q)
     return terms.every((t) => hay.includes(t))
   })
 }

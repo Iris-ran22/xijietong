@@ -257,7 +257,8 @@ function Scene({ url, aliases, layers, classify, visible, hidden, isolate, ghost
           />
         ))}
       </group>
-      {/* OrbitControls 内置：左键拖动旋转；按住 Shift + 左键拖动平移（由 OrbitControls 自己识别 Shift）；右键拖动平移；滚轮缩放 */}
+      {/* OrbitControls 内置：左键拖动旋转；按住 Shift + 左键拖动平移（由 OrbitControls 自己识别 Shift）；滚轮缩放。
+          右键不参与操作（RIGHT 设为 -1 = NONE），避免右键拖动/弹菜单打断模型操作 */}
       <OrbitControls
         ref={controlsRef}
         makeDefault
@@ -265,7 +266,7 @@ function Scene({ url, aliases, layers, classify, visible, hidden, isolate, ghost
         mouseButtons={{
           LEFT: THREE.MOUSE.ROTATE,
           MIDDLE: THREE.MOUSE.DOLLY,
-          RIGHT: THREE.MOUSE.PAN,
+          RIGHT: -1 as unknown as THREE.MOUSE,
         }}
         dampingFactor={0.09}
         rotateSpeed={0.85}
@@ -300,7 +301,7 @@ const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function Mod
       onCreated={({ gl }) => {
         gl.domElement.style.touchAction = 'none'
         gl.domElement.style.cursor = 'grab'
-        // 阻止右键菜单，保证右键拖动平移不被浏览器菜单打断
+        // 阻止右键菜单（右键不参与模型操作，避免弹出菜单打断）
         gl.domElement.addEventListener('contextmenu', (e) => e.preventDefault())
       }}
       onPointerMissed={() => onSelect(null)}

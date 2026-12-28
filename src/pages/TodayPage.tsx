@@ -11,7 +11,7 @@ import { openOrCreateDailySession } from '../features/quiz/dailyPractice'
 
 const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
-// 今日首页：问候 + 考试倒计时 + 今日进度环 + 今日任务（到期知识卡 / 到期错题）+ 打卡 + 番茄钟 + 每日口诀 + 建议新学
+// 今日首页：问候 + 考试倒计时 + 今日进度环 + 今日任务（到期知识卡 / 到期错题）+ 打卡 + 番茄钟 + 每日口诀
 export default function TodayPage() {
   const navigate = useNavigate()
   const { data, reload } = useTodayData()
@@ -36,7 +36,6 @@ export default function TodayPage() {
     deferredCount,
     doneToday,
     remainingDue,
-    newCards,
     mnemonicCard,
     checkin,
     streak,
@@ -313,28 +312,6 @@ export default function TodayPage() {
               </div>
             </Card>
           </Link>
-        </section>
-      )}
-
-      {/* 建议新学 */}
-      {newCards.length > 0 && (
-        <section className="mb-2">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-ink">建议新学</h2>
-            <span className="shrink-0 text-xs text-ink-3">今日已建议 {newCards.length} 张</span>
-          </div>
-          <div className="grid gap-2">
-            {newCards.map((c) => (
-              <Link
-                key={c.id}
-                to={`/knowledge/card/${c.id}?new=1`}
-                className="flex items-center justify-between gap-2 rounded-2xl bg-surface px-4 py-3 shadow-[var(--shadow-card)] active:bg-line/40"
-              >
-                <span className="truncate text-sm font-medium text-ink">{c.title}</span>
-                <ChevronRight size={16} className="shrink-0 text-ink-3" />
-              </Link>
-            ))}
-          </div>
         </section>
       )}
 

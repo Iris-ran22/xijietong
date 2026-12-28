@@ -21,8 +21,6 @@ export interface TodayData {
   doneToday: number
   /** 当前仍未完成的到期条数 */
   remainingDue: number
-  /** 建议新学：还没有任何排程的知识卡（最多 dailyNewLimit 张） */
-  newCards: KnowledgeCard[]
   mnemonicCard: KnowledgeCard | null
   checkin: CheckinRecord | null
   streak: number
@@ -70,10 +68,6 @@ export async function loadTodayData(): Promise<TodayData> {
   const doneToday = schedules.filter((s) => s.lastReviewAt === today).length
   const remainingDue = dueAll.length
 
-  // 建议新学：没有任何排程的教材知识卡（不含实验要点 ch8），最多 dailyNewLimit 张
-  const scheduledCardIds = new Set(schedules.filter((s) => s.kind === 'card').map((s) => s.refId))
-  const newCards = TEXTBOOK_CARDS.filter((c) => !scheduledCardIds.has(c.id)).slice(0, Math.max(0, settings.dailyNewLimit))
-
   const streak = computeStreak(
     allCheckins.map((c) => c.date),
     today,
@@ -96,7 +90,6 @@ export async function loadTodayData(): Promise<TodayData> {
     deferredCount: plan.deferred.length,
     doneToday,
     remainingDue,
-    newCards,
     mnemonicCard: pickMnemonicCard(today),
     checkin,
     streak,

@@ -147,6 +147,30 @@ function LoadingOverlay({ title, sizeText, progress }: { title: string; sizeText
   )
 }
 
+// 3D 页状态记忆：切去知识卡 / 练相关题再返回时，恢复模型包、选中结构、分层、已隐藏和结构列表搜索词
+const STATE_3D_KEY = 'xjt:3d-state'
+interface Saved3DState {
+  urlKey: string
+  pkgId: string
+  selected: string | null
+  isolate: boolean
+  ghost: boolean
+  visible: string[]
+  hidden: string[]
+  query: string
+}
+function readSaved3D(): Saved3DState | null {
+  try {
+    const raw = sessionStorage.getItem(STATE_3D_KEY)
+    if (!raw) return null
+    const s = JSON.parse(raw) as Saved3DState
+    if (!s || typeof s.pkgId !== 'string') return null
+    return s
+  } catch {
+    return null
+  }
+}
+
 // 每个模型包的标签文件（小、按需加载）缓存
 const labelsCache = new Map<string, Promise<LabelsFile | null>>()
 function loadPkgLabels(pkgId: string): Promise<LabelsFile | null> {
@@ -165,22 +189,37 @@ export default function Anatomy3DPage() {
   const viewerRef = useRef<ModelViewerHandle | null>(null)
   const { load: loadKnowledge, markNeedReview } = useKnowledgeState()
   const [params] = useSearchParams()
-  const initPkg = useMemo<ModelPackage>(() => MODEL_PACKAGES.find((p) => p.id === params.get('pkg')) ?? MODEL_PACKAGES[0], [params])
+  const paramKey = params.toString()
+  // 从知识页搜索进来会带 ?pkg=&node=&q=；返回本页时（同一个地址）优先恢复上次状态
+  const saved3d = useMemo(() => {
+    const s = readSaved3D()
+    if (!s) return null
+    if (paramKey === '') return s
+    return s.urlKey === paramKey ? s : null
+  }, [paramKey])
+  const urlPkg = useMemo(() => MODEL_PACKAGES.find((p) => p.id === params.get('pkg')), [params])
+  const initPkg: ModelPackage = saved3d
+    ? (MODEL_PACKAGES.find((p) => p.id === saved3d.pkgId) ?? urlPkg ?? MODEL_PACKAGES[0])
+    : (urlPkg ?? MODEL_PACKAGES[0])
   const initNode = params.get('node')
+  const sourceQuery = params.get('q') ?? ''
   const [pkgId, setPkgId] = useState(initPkg.id)
   const pkg: ModelPackage = MODEL_PACKAGES.find((p) => p.id === pkgId) ?? MODEL_PACKAGES[0]
   const [labels, setLabels] = useState<LabelsFile | null>(null)
   const [labelsFailed, setLabelsFailed] = useState(false)
-  const [selected, setSelected] = useState<string | null>(initNode || null)
-  const [isolate, setIsolate] = useState(params.get('isolate') === '1')
-  const [ghost, setGhost] = useState(false)
+  const [selected, setSelected] = useState<string | null>(saved3d ? saved3d.selected : initNode || null)
+  const [isolate, setIsolate] = useState(saved3d ? saved3d.isolate : params.get('isolate') === '1')
+  const [ghost, setGhost] = useState(saved3d ? saved3d.ghost : false)
   // 被连续点两下（双击）隐藏的结构：同一处再双击就逐层往里消失。可在「已隐藏」面板恢复
-  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set(saved3d?.hidden ?? []))
   const [hiddenSheetOpen, setHiddenSheetOpen] = useState(false)
   const lastTapRef = useRef<{ name: string; t: number } | null>(null)
-  const [visible, setVisible] = useState<Set<LayerId>>(() => new Set(initPkg.layers.map((l) => l.id)))
+  const [visible, setVisible] = useState<Set<LayerId>>(() => {
+    const savedVisible = (saved3d?.visible ?? []).filter((id) => initPkg.layers.some((l) => l.id === id)) as LayerId[]
+    return new Set(savedVisible.length > 0 ? savedVisible : initPkg.layers.map((l) => l.id))
+  })
   const [listOpen, setListOpen] = useState(false)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(saved3d?.query ?? '')
   const [viewerKey, setViewerKey] = useState(0)
   const [webgl] = useState(supportsWebGL)
   const { active, progress } = useProgress()
@@ -235,7 +274,6 @@ export default function Anatomy3DPage() {
   }
 
   // URL 参数变化（如从题目解析点「去完整 3D 页」进来）：切到对应包并单独显示该结构
-  const paramKey = params.toString()
   const lastParamRef = useRef(paramKey)
   useEffect(() => {
     if (lastParamRef.current === paramKey) return
@@ -256,6 +294,25 @@ export default function Anatomy3DPage() {
       setGhost(false)
     }
   }, [paramKey, params])
+
+  // 记住 3D 页状态：离开去知识卡 / 练相关题再回来时，恢复模型包、选中结构、分层、已隐藏和结构列表搜索词
+  useEffect(() => {
+    try {
+      const state: Saved3DState = {
+        urlKey: paramKey,
+        pkgId,
+        selected,
+        isolate,
+        ghost,
+        visible: [...visible],
+        hidden: [...hidden],
+        query,
+      }
+      sessionStorage.setItem(STATE_3D_KEY, JSON.stringify(state))
+    } catch {
+      /* ignore */
+    }
+  }, [paramKey, pkgId, selected, isolate, ghost, visible, hidden, query])
 
   useEffect(() => {
     loadKnowledge()
@@ -478,7 +535,7 @@ export default function Anatomy3DPage() {
           <>
             <p className="pointer-events-none absolute top-2.5 left-3 max-w-[calc(100%-4rem)] rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-ink-2 backdrop-blur">
               <span className="lg:hidden">单指旋转 · 双指缩放/平移 · 点一下看名称 · 连续点两下消失</span>
-              <span className="hidden lg:inline">左键拖动旋转 · Shift+左键 / 右键拖动平移 · 滚轮缩放 · 点一下看名称 · 连点两下消失</span>
+              <span className="hidden lg:inline">左键拖动旋转 · 按住 Shift + 左键拖动平移 · 滚轮缩放 · 点一下看名称 · 连点两下消失</span>
             </p>
             <button
               type="button"
@@ -610,7 +667,16 @@ export default function Anatomy3DPage() {
               {linkedCard ? (
                 <div className="mt-3 grid gap-2">
                   <div className="grid grid-cols-2 gap-2">
-                    <Button size="md" variant="secondary" className="px-3 text-sm" onClick={() => navigate(`/knowledge/card/${linkedCard.id}`)}>
+                    <Button
+                      size="md"
+                      variant="secondary"
+                      className="px-3 text-sm"
+                      onClick={() => {
+                        // 把搜索关键词带进知识卡（知识页搜进来用知识页的搜索词，直接逛 3D 用结构列表里搜的词）
+                        const kq = (sourceQuery.trim() || query.trim()).trim()
+                        navigate(`/knowledge/card/${linkedCard.id}${kq ? `?q=${encodeURIComponent(kq)}` : ''}`)
+                      }}
+                    >
                       <BookOpen size={16} /> 看知识点卡
                     </Button>
                     <Button
@@ -688,7 +754,7 @@ export default function Anatomy3DPage() {
         <div className="min-w-0 lg:sticky lg:top-4">
       <div className="mb-3 hidden rounded-2xl bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-ink-2 lg:block">
         <p className="mb-1 font-semibold text-ink">操作小贴士</p>
-        <p>手机：单指旋转 · 双指缩放/平移；电脑：左键拖动旋转 · Shift+左键 或 右键拖动平移 · 滚轮缩放</p>
+        <p>手机：单指旋转 · 双指缩放/平移；电脑：左键拖动旋转 · 按住 Shift + 左键拖动平移 · 滚轮缩放</p>
         <p className="mt-1">点一下结构是选中看名称；<b>连续点两下（双击）结构，它就消失</b>；层开关旁「已隐藏 N 个 · 点此恢复」可单独显现或全部显现。</p>
         <p className="mt-1">右下角按钮可全屏；「结构列表」里搜索并点选单个结构会自动单独显示、镜头对准（可看信息卡、跳知识点卡、练相关题、加入复习计划）。</p>
         <p className="mt-1">双击某个结构可把它隐藏；隐藏后层开关旁会出现「已隐藏 N 个 · 点此恢复」，可单独显现或全部显现。</p>

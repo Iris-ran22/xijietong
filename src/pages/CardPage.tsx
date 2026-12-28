@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { CircleCheck, Layers, Lightbulb, MapPin, RotateCcw, Sparkles, SquarePen, Star } from 'lucide-react'
+import { CalendarPlus, CircleCheck, Layers, Lightbulb, MapPin, Sparkles, SquarePen, Star } from 'lucide-react'
 import { Button, EmptyState, Pill, TopBar, toast } from '../components/ui'
 import Highlight from '../components/ui/Highlight'
 import { getCard, getChapter, getQuestionsByKnowledge, getSection, isDemoCard } from '../content'
@@ -31,11 +31,67 @@ export default function CardPage() {
   const navigate = useNavigate()
   const card = getCard(cardId ?? '')
   const { states, load, toggleFavorite, markMastered, markNeedReview } = useKnowledgeState()
-  const [lens, setLens] = useState<LensKey>('summary')
+  // 记忆上次看的视角；从 3D / 题目返回时还停在原来的视角
+  const [lens, setLensState] = useState<LensKey>(() => {
+    try {
+      const v = sessionStorage.getItem('xjt:card-lens')
+      if (v === 'summary' || v === 'holistic' || v === 'understanding' || v === 'mnemonic' || v === 'local') return v
+    } catch {
+      /* ignore */
+    }
+    return 'summary'
+  })
+  const setLens = (v: LensKey) => {
+    setLensState(v)
+    try {
+      sessionStorage.setItem('xjt:card-lens', v)
+    } catch {
+      /* ignore */
+    }
+  }
 
   useEffect(() => {
     load()
   }, [load])
+
+  // 记住每张知识卡看到的位置：去练相关题 / 看 3D 再返回时回到原处（持续记录滚动位置，离开时页面会先滚到顶）
+  useEffect(() => {
+    if (!cardId) return
+    const key = `xjt:card-pos:${cardId}`
+    let y = 0
+    try {
+      y = Number(sessionStorage.getItem(key) || 0)
+    } catch {
+      /* ignore */
+    }
+    if (y > 0) requestAnimationFrame(() => window.scrollTo(0, y))
+    const cardHash = `#/knowledge/card/${cardId}`
+    const onScroll = () => {
+      // 离开本卡时地址栏先变、页面再被滚回顶部；忽略这次滚到顶，保留离开前的位置
+      const h = window.location.hash
+      if (h !== cardHash && !h.startsWith(`${cardHash}?`)) return
+      y = window.scrollY
+    }
+    const save = () => {
+      try {
+        if (y > 0) sessionStorage.setItem(key, String(y))
+      } catch {
+        /* ignore */
+      }
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') save()
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('pagehide', save)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('pagehide', save)
+      document.removeEventListener('visibilitychange', onVisibility)
+      save()
+    }
+  }, [cardId])
 
   // 从「建议新学」点进来（?new=1）：自动把这张卡排进复习计划（明天第一次复习）
   const newHandled = useRef(false)
@@ -260,7 +316,7 @@ export default function CardPage() {
               toast('已加入复习计划，明天提醒你复习')
             }}
           >
-            <RotateCcw size={17} /> 需复习
+            <CalendarPlus size={17} /> 加入复习计划
           </Button>
           <Button
             className="flex-1 px-2"

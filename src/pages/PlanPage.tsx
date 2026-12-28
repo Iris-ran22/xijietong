@@ -278,8 +278,8 @@ export default function PlanPage() {
         ) : (
           <Card>
             <p className="text-sm text-ink-2">
-              还有 <span className="font-bold text-ink">{unscheduledCards.length}</span> 张知识卡没进计划（今日建议新学 {Math.min(unscheduledCards.length, settings.dailyNewLimit)} 张）。
-              点开今天建议的新卡会自动排进复习计划，明天开始按遗忘曲线复习。
+              还有 <span className="font-bold text-ink">{unscheduledCards.length}</span> 张知识卡没进计划（今日可先学 {Math.min(unscheduledCards.length, settings.dailyNewLimit)} 张）。
+              点开一张新卡会自动排进复习计划，明天开始按遗忘曲线复习。
             </p>
             <div className="mt-2.5 grid gap-2">
               {unscheduledCards.slice(0, Math.max(1, settings.dailyNewLimit)).map((c) => (

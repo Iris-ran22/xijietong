@@ -104,7 +104,7 @@ export default function SettingsPage() {
       <Card className="mb-4">
         <h2 className="mb-3 text-sm font-bold text-ink">复习计划</h2>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="每天新学上限（张）" hint="首页「建议新学」最多显示几张">
+          <Field label="每天新学上限（张）" hint="复习计划页「还没学的新知识卡」一次展示几张">
             <input type="number" inputMode="numeric" value={Number.isFinite(draft.dailyNewLimit) ? draft.dailyNewLimit : ''} onChange={(e) => setDraft({ ...draft, dailyNewLimit: num(e) })} className={INPUT} />
           </Field>
           <Field label="每天复习上限（项）" hint="到期太多时超出部分顺延到明天">

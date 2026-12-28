@@ -4,7 +4,10 @@ import { Box, ChevronRight, Search, X } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
 import { Card, EmptyState, Pill } from '../components/ui'
 import Highlight from '../components/ui/Highlight'
-import { ALL_CARDS, CHAPTERS, getCardsByChapter, getChapter, getSection, isDemoCard, searchCards } from '../content'
+import { ALL_CARDS, CHAPTERS, getCardsByChapter, getChapter, getSection, isDemoCard, searchCards, searchQuestions } from '../content'
+import type { Question } from '../content/types'
+import { describeAnswer } from '../lib/quizLogic'
+import { TYPE_LABEL } from '../features/quiz/labels'
 import { useKnowledgeState } from '../features/knowledge/useKnowledgeState'
 import { loadStructureIndex } from '../features/anatomy3d/structureMatch'
 import { MODEL_PACKAGES } from '../features/anatomy3d/modelRegistry'
@@ -26,6 +29,30 @@ function matchSnippet(card: { title: string; summary: string; holistic: string; 
     if (idx >= 0) {
       const start = Math.max(0, idx - 18)
       const end = Math.min(f.length, idx + q.length + 22)
+      return (start > 0 ? '…' : '') + f.slice(start, end) + (end < f.length ? '…' : '')
+    }
+  }
+  return null
+}
+
+// 在题目答案/解析/选项里找搜索词第一次出现的位置，截取前后一小段作为片段（没有则返回 null）
+function questionSnippet(q: Question, query: string): string | null {
+  if (!query) return null
+  const fields = [
+    ...(q.options ?? []),
+    describeAnswer(q),
+    q.explanation.正确理由,
+    q.explanation.错项辨析 ?? '',
+    q.explanation.记忆提示 ?? '',
+    q.explanation.临床联系 ?? '',
+    q.textbookQuote?.原文 ?? '',
+  ]
+  const lq = query.toLowerCase()
+  for (const f of fields) {
+    const idx = f.toLowerCase().indexOf(lq)
+    if (idx >= 0) {
+      const start = Math.max(0, idx - 18)
+      const end = Math.min(f.length, idx + query.length + 22)
       return (start > 0 ? '…' : '') + f.slice(start, end) + (end < f.length ? '…' : '')
     }
   }
@@ -62,12 +89,32 @@ export default function KnowledgePage() {
     load()
   }, [load])
 
-  // 记住搜索结果的滚动位置：只在离开页面（卸载）时保存，返回后恢复
+  // 记住搜索结果的滚动位置：持续记录滚动位置（离开时页面会先被滚到顶，不能等卸载时再读 window.scrollY）
   const queryRef = useRef(query)
   queryRef.current = query
+  const scrollYRef = useRef(0)
   useEffect(() => {
+    const onScroll = () => {
+      // 离开知识页时地址栏先变、页面再被滚回顶部；此时忽略这次滚到顶，保留离开前的滚动位置
+      const h = window.location.hash
+      if (h !== '#/knowledge' && !h.startsWith('#/knowledge?')) return
+      scrollYRef.current = window.scrollY
+    }
+    const save = () => {
+      const q = queryRef.current.trim()
+      if (q) sessionStorage.setItem('xjt:knowledge-scroll', JSON.stringify({ q, y: scrollYRef.current }))
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') save()
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('pagehide', save)
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
-      if (queryRef.current.trim()) sessionStorage.setItem('xjt:knowledge-scroll', String(window.scrollY))
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('pagehide', save)
+      document.removeEventListener('visibilitychange', onVisibility)
+      save()
     }
   }, [])
 
@@ -108,19 +155,41 @@ export default function KnowledgePage() {
   }, [query])
 
   const results = useMemo(() => searchCards(query), [query])
+  const questionResults = useMemo(() => searchQuestions(query), [query])
 
-  // 从 3D/知识卡返回时，等搜索结果出来后恢复刚才的滚动位置（只恢复一次）
+  // 搜索词变了以后，下次从 3D/知识卡/题目返回时仍要恢复滚动位置
   const restoredScroll = useRef(false)
+  const prevQueryForScroll = useRef(query)
+  useEffect(() => {
+    if (prevQueryForScroll.current !== query) {
+      prevQueryForScroll.current = query
+      restoredScroll.current = false
+      scrollYRef.current = window.scrollY
+    }
+  }, [query])
+  // 从 3D/知识卡/题目返回时，等搜索结果出来后恢复刚才的滚动位置（只恢复一次）
   useEffect(() => {
     if (restoredScroll.current || !query.trim() || !hitsReady) return
-    if (structHits.length === 0 && results.length === 0) return
+    if (structHits.length === 0 && results.length === 0 && questionResults.length === 0) return
     restoredScroll.current = true
-    const saved = Number(sessionStorage.getItem('xjt:knowledge-scroll') || 0)
+    let saved = 0
+    try {
+      const raw = sessionStorage.getItem('xjt:knowledge-scroll')
+      if (raw) {
+        const data = JSON.parse(raw) as { q?: string; y?: number }
+        if (data && data.q === query.trim()) saved = Number(data.y) || 0
+      }
+    } catch {
+      /* 旧格式或损坏数据直接忽略 */
+    }
     if (saved > 0) {
       // 等结果列表渲染出来后再滚动
-      requestAnimationFrame(() => window.scrollTo(0, saved))
+      requestAnimationFrame(() => {
+        window.scrollTo(0, saved)
+        scrollYRef.current = saved
+      })
     }
-  }, [hitsReady, structHits, results, query])
+  }, [hitsReady, structHits, results, questionResults, query])
 
   const searching = query.trim().length > 0
   const onlyDemo = ALL_CARDS.every(isDemoCard)
@@ -175,61 +244,122 @@ export default function KnowledgePage() {
       </div>
 
       {searching ? (
-        results.length > 0 || structHits.length > 0 ? (
-          <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
+        results.length > 0 || structHits.length > 0 || questionResults.length > 0 ? (
+          <div className="grid gap-4">
             {structHits.length > 0 && (
-              <div className="grid gap-2 lg:col-span-2">
+              <div className="grid gap-2">
                 <p className="text-xs font-semibold text-ink-2">3D 模型中的相关结构（{structHits.length}）· 点开看它在模型中的位置</p>
-                {structHits.map((h) => (
-                  <div key={h.pkg + h.node} className="flex items-center gap-2 rounded-2xl bg-surface px-3 py-2 shadow-[var(--shadow-card)]">
-                    <Link to={`/anatomy3d?pkg=${h.pkg}&node=${encodeURIComponent(h.node)}`} className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-lavender/50 text-ink">
-                        <Box size={15} />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-[15px] font-semibold text-ink"><Highlight text={h.zh} query={query} /></span>
-                        <span className="block text-[11px] text-ink-3">看它在 3D 模型中的位置</span>
-                      </span>
-                    </Link>
-                    <Link to={`/anatomy3d?pkg=${h.pkg}&node=${encodeURIComponent(h.node)}&isolate=1`} className="flex h-9 shrink-0 items-center rounded-full bg-primary-soft px-3 text-xs font-semibold text-primary active:scale-95">
-                      只看它
-                    </Link>
-                  </div>
-                ))}
+                {structHits.map((h) => {
+                  const qParam = `&q=${encodeURIComponent(query.trim())}`
+                  return (
+                    <div key={h.pkg + h.node} className="flex items-center gap-2 rounded-2xl bg-surface px-3 py-2 shadow-[var(--shadow-card)]">
+                      <Link to={`/anatomy3d?pkg=${h.pkg}&node=${encodeURIComponent(h.node)}${qParam}`} className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-lavender/50 text-ink">
+                          <Box size={15} />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-[15px] font-semibold text-ink"><Highlight text={h.zh} query={query} /></span>
+                          <span className="block text-[11px] text-ink-3">看它在 3D 模型中的位置</span>
+                        </span>
+                      </Link>
+                      <Link to={`/anatomy3d?pkg=${h.pkg}&node=${encodeURIComponent(h.node)}&isolate=1${qParam}`} className="flex h-9 shrink-0 items-center rounded-full bg-primary-soft px-3 text-xs font-semibold text-primary active:scale-95">
+                        只看它
+                      </Link>
+                    </div>
+                  )
+                })}
               </div>
             )}
             {results.length > 0 && (
-              <>
+              <div className="grid gap-2">
                 <p className="text-xs text-ink-3">找到 {results.length} 张知识卡</p>
-                {results.map((card) => {
-              const ch = getChapter(card.chapter)
-              const sec = getSection(card.chapter, card.section)
-              return (
-                <Link key={card.id} to={`/knowledge/card/${card.id}${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`} className="block">
-                  <Card accent={ch?.color}>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-semibold text-ink"><Highlight text={card.title} query={query} /></p>
-                      <ChevronRight size={18} className="shrink-0 text-ink-3" />
-                    </div>
-                    <p className="mt-0.5 text-xs text-ink-2">
-                      {ch?.title}
-                      {sec ? ` · ${sec.title}` : ''}
-                    </p>
-                    {!card.title.toLowerCase().includes(query.trim().toLowerCase()) && (() => { const sn = matchSnippet(card, query.trim()); return sn ? <p className="mt-1 text-xs leading-relaxed text-ink-2"><Highlight text={sn} query={query} /></p> : null })()}
-                    {isDemoCard(card) && (
-                      <Pill tone="neutral" className="mt-1.5">
-                        示例
-                      </Pill>
-                    )}
-                  </Card>
-                </Link>
-              )
-                })}
-              </>
+                <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
+                  {results.map((card) => {
+                    const ch = getChapter(card.chapter)
+                    const sec = getSection(card.chapter, card.section)
+                    return (
+                      <Link key={card.id} to={`/knowledge/card/${card.id}${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`} className="block">
+                        <Card accent={ch?.color}>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-semibold text-ink"><Highlight text={card.title} query={query} /></p>
+                            <ChevronRight size={18} className="shrink-0 text-ink-3" />
+                          </div>
+                          <p className="mt-0.5 text-xs text-ink-2">
+                            {ch?.title}
+                            {sec ? ` · ${sec.title}` : ''}
+                          </p>
+                          {!card.title.toLowerCase().includes(query.trim().toLowerCase()) && (() => { const sn = matchSnippet(card, query.trim()); return sn ? <p className="mt-1 text-xs leading-relaxed text-ink-2"><Highlight text={sn} query={query} /></p> : null })()}
+                          {isDemoCard(card) && (
+                            <Pill tone="neutral" className="mt-1.5">
+                              示例
+                            </Pill>
+                          )}
+                        </Card>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            {questionResults.length > 0 && (
+              <div className="grid gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-ink-2">含关键词的题目（{questionResults.length} 道）· 点开看答案解析</p>
+                  <Link to={`/quiz/study?q=${encodeURIComponent(query.trim())}`} className="shrink-0 text-xs font-semibold text-primary">
+                    背题模式看全部 →
+                  </Link>
+                </div>
+                <div className="grid gap-2 lg:grid-cols-2 lg:items-start">
+                  {questionResults.slice(0, 8).map((question) => {
+                    const ch = getChapter(question.chapter)
+                    const sec = getSection(question.chapter, question.section)
+                    const stemHas = question.stem.toLowerCase().includes(query.trim().toLowerCase())
+                    const sn = stemHas ? null : questionSnippet(question, query.trim())
+                    return (
+                      <Link
+                        key={question.id}
+                        to={`/quiz/study?q=${encodeURIComponent(query.trim())}&focus=${question.id}`}
+                        className="block"
+                      >
+                        <Card accent="mint">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                                <Pill tone="lavender">{TYPE_LABEL[question.type]}</Pill>
+                                <span className="text-[11px] text-ink-3">
+                                  {ch?.title}
+                                  {sec ? ` · ${sec.title}` : ''}
+                                </span>
+                              </div>
+                              <p className="line-clamp-2 text-sm leading-relaxed font-medium text-ink">
+                                <Highlight text={question.stem} query={query} />
+                              </p>
+                              {sn && (
+                                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-2">
+                                  <Highlight text={sn} query={query} />
+                                </p>
+                              )}
+                            </div>
+                            <ChevronRight size={18} className="mt-0.5 shrink-0 text-ink-3" />
+                          </div>
+                        </Card>
+                      </Link>
+                    )
+                  })}
+                </div>
+                {questionResults.length > 8 && (
+                  <Link
+                    to={`/quiz/study?q=${encodeURIComponent(query.trim())}`}
+                    className="flex h-11 items-center justify-center rounded-full bg-surface px-4 text-sm font-semibold text-primary shadow-[var(--shadow-card)] active:scale-[0.98]"
+                  >
+                    查看全部 {questionResults.length} 道含关键词的题目 →
+                  </Link>
+                )}
+              </div>
             )}
           </div>
         ) : (
-          <EmptyState emoji="🔍" title="没有找到相关内容" description="换个关键词试试（可搜知识点、口诀或部位名，如：下颌骨、二尖瓣）" />
+          <EmptyState emoji="🔍" title="没有找到相关内容" description="换个关键词试试（可搜知识点、口诀、部位名或题目关键词，如：下颌骨、二尖瓣）" />
         )
       ) : (
         <>
