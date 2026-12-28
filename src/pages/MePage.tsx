@@ -31,7 +31,7 @@ export default function MePage() {
   })()
 
   return (
-    <>
+    <div className="mx-auto w-full lg:max-w-3xl">
       <PageHeader title="我的" subtitle="统计 · 设置 · 数据 · 关于" />
 
       <section className="mb-4 flex items-center gap-4 rounded-[20px] bg-surface p-5 shadow-[var(--shadow-card)]">
@@ -62,7 +62,7 @@ export default function MePage() {
         ))}
       </ul>
 
-      <p className="mt-4 text-center text-xs text-ink-3">系解通 v1.1.2</p>
+      <p className="mt-4 text-center text-xs text-ink-3">系解通 v1.2.0</p>
       {import.meta.env.DEV && (
         <p className="mt-1 text-center text-xs">
           <a href="#/preview" className="text-primary underline-offset-2 hover:underline">
@@ -70,6 +70,6 @@ export default function MePage() {
           </a>
         </p>
       )}
-    </>
+    </div>
   )
 }

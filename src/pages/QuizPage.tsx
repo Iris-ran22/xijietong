@@ -93,7 +93,7 @@ export default function QuizPage() {
   const resumeAnswered = resume ? resume.questionIds.filter((id) => getStoredAnswer(resume, id).submitted).length : 0
 
   return (
-    <>
+    <div className="mx-auto w-full lg:max-w-5xl">
       <PageHeader title="刷题" subtitle="刷题 · 交卷看解析 · 错题本" />
 
       <Link to="/shishi" className="mb-4 block">
@@ -154,7 +154,7 @@ export default function QuizPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {MODES.map(({ key, Icon, title, desc, tone }) => (
           <button
             key={key}
@@ -200,6 +200,6 @@ export default function QuizPage() {
           })}
         </ul>
       </BottomSheet>
-    </>
+    </div>
   )
 }

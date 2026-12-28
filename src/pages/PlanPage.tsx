@@ -127,7 +127,7 @@ export default function PlanPage() {
 
   if (loading || !settings) {
     return (
-      <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+      <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-4xl px-4 pb-10">
         <TopBar title="复习计划" onBack={() => navigate('/today')} />
         <p className="py-10 text-center text-sm text-ink-3">加载中…</p>
       </div>
@@ -138,7 +138,7 @@ export default function PlanPage() {
   const totalDue = dueCards.length + dueQuestions.length
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-4xl px-4 pb-10">
       <TopBar title="复习计划" onBack={() => navigate('/today')} />
 
       {/* 规则与设置摘要 */}

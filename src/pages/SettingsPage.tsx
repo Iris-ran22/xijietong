@@ -40,7 +40,7 @@ export default function SettingsPage() {
 
   if (!draft) {
     return (
-      <div className="mx-auto min-h-dvh max-w-[480px] px-4">
+      <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4">
         <TopBar title="学习设置" onBack={() => navigate('/me')} />
         <p className="py-10 text-center text-sm text-ink-3">加载中…</p>
       </div>
@@ -75,7 +75,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-28">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-28">
       <TopBar title="学习设置" onBack={() => navigate('/me')} />
 
       <Card className="mb-4">
@@ -128,7 +128,7 @@ export default function SettingsPage() {
       <p className="mb-3 text-center text-[11px] leading-relaxed text-ink-3">所有设置只保存在这台手机上，保存后立即生效。</p>
 
       <div
-        className="fixed bottom-0 left-1/2 z-20 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-bg/95 px-4 pt-3 backdrop-blur"
+        className="fixed bottom-0 left-1/2 z-20 w-full max-w-[480px] lg:max-w-3xl -translate-x-1/2 border-t border-line bg-bg/95 px-4 pt-3 backdrop-blur"
         style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
       >
         <Button block size="lg" disabled={saving} onClick={save}>

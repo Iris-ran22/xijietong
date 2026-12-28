@@ -16,7 +16,7 @@ export default function StudyPage() {
   )
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-4xl px-4 pb-10">
       <TopBar title="背题模式" />
       <p className="mb-3 text-sm text-ink-2">先看答案和解析，不判分、不进错题本。共 {list.length} 题。</p>
 

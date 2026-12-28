@@ -147,7 +147,7 @@ export default function CheckinPage() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-10">
       <TopBar title="打卡" onBack={() => navigate('/today')} />
 
       {/* 连续打卡 + 印章 / 打卡按钮 */}

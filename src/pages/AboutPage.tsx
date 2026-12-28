@@ -5,7 +5,7 @@ import { Card, Pill, TopBar } from '../components/ui'
 export default function AboutPage() {
   const navigate = useNavigate()
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-10">
       <TopBar title="关于系解通" onBack={() => navigate('/me')} />
 
       <Card className="mb-4 text-center">
@@ -13,7 +13,7 @@ export default function AboutPage() {
           🦷
         </div>
         <h1 className="mt-2 text-xl font-bold text-ink">系解通</h1>
-        <p className="text-xs text-ink-2">系统解剖学复习助手 · v1.1.2</p>
+        <p className="text-xs text-ink-2">系统解剖学复习助手 · v1.2.0</p>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-2">刷题 · 知识点 · 口诀 · 打卡 · 番茄钟 · 遗忘曲线复习计划</p>
       </Card>
 

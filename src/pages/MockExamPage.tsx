@@ -87,7 +87,7 @@ export default function MockExamPage() {
 
   if (loadingResume) {
     return (
-      <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+      <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-10">
         <TopBar title="模拟考" />
         <p className="py-10 text-center text-sm text-ink-3">正在检查有没有没做完的模拟考…</p>
       </div>
@@ -100,7 +100,7 @@ export default function MockExamPage() {
     const remainSec = Math.max(0, Math.ceil((resume.startedAt + limit * 1000 - now) / 1000))
     const expired = remainSec <= 0
     return (
-      <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+      <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-10">
         <TopBar title="模拟考" />
         <Card accent="pink" className="mb-4">
           <p className="text-lg font-bold text-ink">上次模拟考还没交卷</p>
@@ -134,7 +134,7 @@ export default function MockExamPage() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-10">
       <TopBar title="模拟考" />
 
       <Card accent="pink" className="mb-4">

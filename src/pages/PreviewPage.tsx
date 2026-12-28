@@ -8,7 +8,7 @@ export default function PreviewPage() {
   const [flipped, setFlipped] = useState(false)
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-4xl px-4 pb-10">
       <TopBar title="组件预览（开发用）" />
       <div className="space-y-5">
         <Section title="Pill 标签">

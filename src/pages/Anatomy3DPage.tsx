@@ -351,11 +351,11 @@ export default function Anatomy3DPage() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-6xl px-4 pb-10">
       <TopBar title="3D 人体模型" right={<Pill tone="lavender">Beta</Pill>} />
 
       {/* 模型包切换（15 个包，左右滑动） */}
-      <div className="mb-3 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="选择 3D 模型">
+      <div className="mb-3 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0" role="tablist" aria-label="选择 3D 模型">
         {MODEL_PACKAGES.map((p) => {
           const on = p.id === pkg.id
           return (
@@ -375,6 +375,8 @@ export default function Anatomy3DPage() {
         })}
       </div>
 
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
+        <div className="min-w-0">
       {/* 3D 画布卡片（右下角按钮可全屏） */}
       <div
         ref={cardRef}
@@ -384,7 +386,7 @@ export default function Anatomy3DPage() {
             : 'relative mb-3 overflow-hidden rounded-[24px] border border-line bg-gradient-to-br from-lavender/35 via-sky/25 to-mint/30 shadow-[var(--shadow-card)]'
         }
       >
-        <div className={isFs ? 'h-auto min-h-0 w-full flex-1' : 'h-[46dvh] min-h-[300px] max-h-[500px] w-full'}>
+        <div className={isFs ? 'h-auto min-h-0 w-full flex-1' : 'h-[46dvh] min-h-[300px] max-h-[500px] w-full lg:h-[62vh] lg:max-h-[760px]'}>
           {!webgl ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
               <p className="text-3xl">🧊</p>
@@ -613,6 +615,14 @@ export default function Anatomy3DPage() {
         </Button>
       </div>
 
+        </div>
+        <div className="min-w-0 lg:sticky lg:top-4">
+      <div className="mb-3 hidden rounded-2xl bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-ink-2 lg:block">
+        <p className="mb-1 font-semibold text-ink">操作小贴士</p>
+        <p>单指旋转 · 双指缩放/平移 · 点选结构看信息卡</p>
+        <p className="mt-1">右下角按钮可全屏；「结构列表」里搜索并点选会自动单独显示该结构、镜头自动对准；选中后可切换「只看这个结构」「其余半透明」。</p>
+        <p className="mt-1">共 15 个模型包、2366 个可点选结构；结构说明参考人卫《系统解剖学》第 9 版及公开资料，以第 10 版教材和老师讲授为准。</p>
+      </div>
       {/* 署名（CC BY-SA 4.0 要求） */}
       <footer className="mt-5 rounded-2xl bg-surface/70 px-3.5 py-3 text-[11px] leading-relaxed text-ink-3">
         <p className="mb-1 font-semibold text-ink-2">3D 模型来源（CC BY-SA 4.0，按许可署名）</p>
@@ -621,6 +631,8 @@ export default function Anatomy3DPage() {
         ))}
         <p className="mt-1">结构中文名出自全国科学技术名词审定委员会《人体解剖学名词》第二版；模型经裁剪与重新压缩，同样以 CC BY-SA 4.0 开放。</p>
       </footer>
+        </div>
+      </div>
 
       {/* 结构列表弹层 */}
       <BottomSheet open={listOpen} onClose={() => setListOpen(false)} title={`结构列表 · ${pkg.title}（${allNodes.length}）`}>

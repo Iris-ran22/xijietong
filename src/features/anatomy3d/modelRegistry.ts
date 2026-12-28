@@ -201,6 +201,24 @@ function classifySense(n: string): LayerId {
   return 'eye'
 }
 
+// 头颈肌单独一套分层：面肌 / 咀嚼肌 / 眼外肌 / 舌咽喉肌 / 颈肌 / 筋膜腱鞘滑囊
+export const HEADNECK_LAYERS: LayerDef[] = [
+  { id: 'facial', label: '面肌（表情肌）', color: '#F6C9D8' },
+  { id: 'masticatory', label: '咀嚼肌', color: '#F7E2A8' },
+  { id: 'eye', label: '眼外肌与眼睑', color: '#BFD9F2' },
+  { id: 'viscero', label: '舌肌·咽肌·喉肌', color: '#C9E4D0' },
+  { id: 'neck', label: '颈肌与项背深层肌', color: '#E7B9A6' },
+  { id: 'accessory', label: '筋膜·腱鞘·滑囊', color: '#D9C7E8' },
+]
+function classifyHeadneck(n: string): LayerId {
+  if (/fascia|aponeurosis|retinaculum|sheath|bursa|tendon|trochlea|raphe|linea|galea/i.test(n)) return 'accessory'
+  if (/superior rectus|inferior rectus|medial rectus|lateral rectus|superior oblique|inferior oblique|oblique muscle|levator palpebrae|tendinous ring|tarsal (plate|muscle)|tarsus|orbitalis/i.test(n)) return 'eye'
+  if (/masseter|temporalis|pterygoid/i.test(n)) return 'masticatory'
+  if (/genioglossus|hyoglossus|styloglossus|palatopharyngeus|stylopharyngeus|constrictor|cricothyroid|cricoarytenoid|arytenoid|thyroarytenoid|aryepiglottic|thyroepiglottic|vocalis|tensor tympani|stapedius|salpingopharyngeus/i.test(n)) return 'viscero'
+  if (/frontalis|occipitalis|temporoparietalis|nasalis|orbicularis|zygomaticus|depressor|levator (labii|anguli)|risorius|mentalis|bucinator|buccinator|corrugator|procerus/i.test(n)) return 'facial'
+  return 'neck'
+}
+
 export const MODEL_PACKAGES: ModelPackage[] = [
   { id: 'skull', tab: '颅骨·颌面', title: '颅骨与颌面', subtitle: '颅骨 23 块 · 下颌骨 · 听小骨 · 恒牙 28 颗 · 鼻软骨', file: 'models/skull.glb', sizeText: '1.1 MB', layers: SKULL_LAYERS, classify: classifySkull },
   { id: 'heart', tab: '心脏', title: '心脏与大血管根部', subtitle: '四腔 · 四个瓣膜 · 乳头肌 · 冠状动脉 · 升主动脉与主动脉弓 · 肺动脉干 · 上/下腔静脉', file: 'models/heart.glb', sizeText: '0.4 MB', layers: HEART_LAYERS, classify: classifyHeart },
@@ -208,8 +226,8 @@ export const MODEL_PACKAGES: ModelPackage[] = [
   { id: 'viscera', tab: '内脏·内分泌', title: '内脏与内分泌', subtitle: '消化管与消化腺 · 呼吸道与肺 · 肾与膀胱 · 男性生殖 · 甲状腺/肾上腺/垂体等', file: 'models/viscera.glb', sizeText: '2.7 MB', layers: VISCERA_LAYERS, classify: classifyViscera },
   { id: 'trunk', tab: '脊柱·胸廓', title: '脊柱、胸廓与喉软骨', subtitle: '椎骨与骶尾 · 椎间盘与韧带 · 肋与胸骨 · 喉软骨', file: 'models/trunk.glb', sizeText: '2.4 MB', layers: TRUNK_LAYERS, classify: classifyTrunk },
   { id: 'limbs', tab: '四肢骨', title: '四肢骨与骨盆', subtitle: '肩带与上肢骨 · 髋骨、股骨、胫腓骨与足骨', file: 'models/limbs.glb', sizeText: '2.0 MB', layers: LIMB_LAYERS, classify: classifyLimb },
-  { id: 'muscle_headneck', tab: '头颈肌', title: '头颈肌', subtitle: '眼外肌 · 面肌 · 咀嚼肌 · 舌肌与咽肌 · 喉肌 · 颈肌与颈筋膜', file: 'models/muscle_headneck.glb', sizeText: '1.8 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
-  { id: 'muscle_trunk', tab: '躯干肌', title: '躯干肌', subtitle: '背肌 · 胸肌 · 膈 · 腹肌与腹直肌鞘 · 盆底与会阴肌', file: 'models/muscle_trunk.glb', sizeText: '5.8 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
+  { id: 'muscle_headneck', tab: '头颈肌', title: '头颈肌', subtitle: '面肌（表情肌：额肌、眼轮匝肌、口轮匝肌、颊肌、颧肌等）· 咀嚼肌 · 眼外肌 · 舌肌与咽喉肌 · 颈肌', file: 'models/muscle_headneck.glb', sizeText: '2.1 MB', layers: HEADNECK_LAYERS, classify: classifyHeadneck },
+  { id: 'muscle_trunk', tab: '躯干肌', title: '躯干肌', subtitle: '背肌 · 胸肌 · 膈 · 腹肌与腹直肌鞘 · 盆底与会阴肌', file: 'models/muscle_trunk.glb', sizeText: '5.5 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
   { id: 'muscle_upper', tab: '上肢肌', title: '上肢肌', subtitle: '肩肌 · 臂肌 · 前臂肌 · 手肌 · 腱鞘与滑膜囊', file: 'models/muscle_upper.glb', sizeText: '2.4 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
   { id: 'muscle_lower', tab: '下肢肌', title: '下肢肌', subtitle: '髋肌 · 大腿肌 · 小腿肌 · 足肌 · 腱鞘与滑膜囊', file: 'models/muscle_lower.glb', sizeText: '4.2 MB', layers: MUSCLE_LAYERS, classify: classifyMuscle },
   { id: 'arteries', tab: '动脉', title: '全身动脉', subtitle: '颈总/颈内外动脉 · 主动脉及其分支 · 四肢动脉', file: 'models/arteries.glb', sizeText: '2.9 MB', layers: ARTERY_LAYERS, classify: classifyArtery },

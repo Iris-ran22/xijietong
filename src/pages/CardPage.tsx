@@ -64,7 +64,7 @@ export default function CardPage() {
   const linkedQuestions = getQuestionsByKnowledge(card.id)
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-36">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-36">
       <TopBar title="知识点" />
 
       <header className="mb-3">
@@ -234,7 +234,7 @@ export default function CardPage() {
 
       {/* 底部操作栏：收藏 / 需复习 / 已掌握 */}
       <div
-        className="fixed bottom-0 left-1/2 z-20 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-surface/95 px-4 pt-3 backdrop-blur"
+        className="fixed bottom-0 left-1/2 z-20 w-full max-w-[480px] lg:max-w-3xl -translate-x-1/2 border-t border-line bg-surface/95 px-4 pt-3 backdrop-blur"
         style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
       >
         <div className="flex items-center gap-2">

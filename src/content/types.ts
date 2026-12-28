@@ -54,6 +54,8 @@ export interface Question {
   tags?: string[]
   /** 图片题（实物辨认）：图片路径，显示在题干上方 */
   image?: string
+  /** 图片提示（如“颅底内面观”）：显示在图片左上角的小标签 */
+  imageHint?: string
   modelIds?: string[]
   textbookQuote?: TextbookQuote
 }

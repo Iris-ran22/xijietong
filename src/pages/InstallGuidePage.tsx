@@ -20,7 +20,7 @@ const IOS_STEPS = [
 export default function InstallGuidePage() {
   const navigate = useNavigate()
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-10">
       <TopBar title="安装到手机" onBack={() => navigate('/me')} />
 
       <Card accent="mint" className="mb-4">

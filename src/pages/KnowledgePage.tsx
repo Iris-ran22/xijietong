@@ -176,9 +176,9 @@ export default function KnowledgePage() {
 
       {searching ? (
         results.length > 0 || structHits.length > 0 ? (
-          <div className="grid gap-3">
+          <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
             {structHits.length > 0 && (
-              <div className="grid gap-2">
+              <div className="grid gap-2 lg:col-span-2">
                 <p className="text-xs font-semibold text-ink-2">3D 模型中的相关结构（{structHits.length}）· 点开看它在模型中的位置</p>
                 {structHits.map((h) => (
                   <div key={h.pkg + h.node} className="flex items-center gap-2 rounded-2xl bg-surface px-3 py-2 shadow-[var(--shadow-card)]">
@@ -238,7 +238,7 @@ export default function KnowledgePage() {
               当前只有占位"示例"卡片，用来测试界面；真实知识点会在 S5 从老师的资料和教材整理后上线。
             </p>
           )}
-          <div className="grid gap-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CHAPTERS.map((ch) => {
               const cards = getCardsByChapter(ch.id)
               const mastered = cards.filter((c) => (states[c.id]?.mastery ?? 0) >= 2).length

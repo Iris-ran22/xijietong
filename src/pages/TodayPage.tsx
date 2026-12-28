@@ -141,6 +141,8 @@ export default function TodayPage() {
         </div>
       </section>
 
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
+        <div className="min-w-0">
       {/* 今日任务 */}
       <section className="mb-4">
         <div className="mb-2 flex items-center justify-between gap-2">
@@ -250,6 +252,8 @@ export default function TodayPage() {
         </Card>
       </section>
 
+        </div>
+        <div className="min-w-0">
       {/* 打卡 + 番茄钟 */}
       <section className="mb-4 grid grid-cols-2 gap-3">
         <div className="flex flex-col items-center rounded-[20px] bg-surface p-4 text-center shadow-[var(--shadow-card)]">
@@ -333,6 +337,9 @@ export default function TodayPage() {
           </div>
         </section>
       )}
+
+        </div>
+      </div>
 
       {/* 设置考试日期弹层 */}
       <BottomSheet

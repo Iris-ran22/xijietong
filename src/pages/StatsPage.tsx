@@ -125,7 +125,7 @@ export default function StatsPage() {
   }, [])
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-5xl px-4 pb-10">
       <TopBar title="学习统计" onBack={() => navigate('/me')} />
 
       {!data ? (

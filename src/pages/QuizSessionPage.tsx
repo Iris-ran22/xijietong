@@ -234,7 +234,7 @@ export default function QuizSessionPage() {
     }
 
     return (
-      <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-28">
+      <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-28">
         <TopBar title={isMock ? '模拟考成绩' : '练习结果'} onBack={() => navigate('/quiz')} />
 
         {isMock ? (
@@ -309,7 +309,7 @@ export default function QuizSessionPage() {
         </div>
 
         <div
-          className="fixed bottom-0 left-1/2 z-20 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-bg/95 px-4 pt-3 backdrop-blur"
+          className="fixed bottom-0 left-1/2 z-20 w-full max-w-[480px] lg:max-w-3xl -translate-x-1/2 border-t border-line bg-bg/95 px-4 pt-3 backdrop-blur"
           style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
         >
           <Button block onClick={() => navigate('/quiz')}>
@@ -409,7 +409,7 @@ export default function QuizSessionPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-4 pb-4">
+    <div className="mx-auto flex min-h-dvh max-w-[480px] lg:max-w-3xl flex-col px-4 pb-4">
       <TopBar
         title={session.title}
         onBack={() => navigate('/quiz')}

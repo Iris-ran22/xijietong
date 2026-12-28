@@ -33,7 +33,7 @@ export default function BottomSheet({ open, onClose, title, children, footer }: 
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title ?? '弹层'}>
       <div className="absolute inset-0 animate-[fadeIn_150ms_ease-out] bg-ink/35" onClick={onClose} />
       <div
-        className="absolute bottom-0 left-1/2 flex max-h-[85dvh] w-full max-w-[480px] -translate-x-1/2 animate-[sheetUp_220ms_ease-out] flex-col rounded-t-[24px] bg-surface shadow-[var(--shadow-float)]"
+        className="absolute bottom-0 left-1/2 flex max-h-[85dvh] w-full max-w-[480px] md:max-w-xl -translate-x-1/2 animate-[sheetUp_220ms_ease-out] flex-col rounded-t-[24px] bg-surface shadow-[var(--shadow-float)]"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-line" />

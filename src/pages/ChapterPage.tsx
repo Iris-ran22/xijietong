@@ -12,13 +12,13 @@ export default function ChapterPage() {
   const total = getCardsByChapter(ch.id).length
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-4xl px-4 pb-10">
       <TopBar title={ch.title} />
       <p className="mb-3 text-sm text-ink-2">
         共 {ch.sections.length} 节 · {total} 张知识卡
       </p>
 
-      <div className="grid gap-3">
+      <div className="grid gap-3 md:grid-cols-2 md:items-start">
         {ch.sections.map((sec) => {
           const cards = getCardsBySection(ch.id, sec.id)
           return (

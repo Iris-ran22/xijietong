@@ -36,7 +36,7 @@ export default function FavoritesPage() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-4xl px-4 pb-10">
       <TopBar title="收藏夹" />
 
       {loaded && items.length === 0 ? (

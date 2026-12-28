@@ -93,7 +93,7 @@ export default function ReviewPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto min-h-dvh max-w-[480px] px-4">
+      <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4">
         <TopBar title="复习" onBack={() => navigate('/today')} />
         <p className="py-10 text-center text-sm text-ink-3">加载中…</p>
       </div>
@@ -105,7 +105,7 @@ export default function ReviewPage() {
   // ───────── 本轮完成 ─────────
   if (queue.length === 0) {
     return (
-      <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+      <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-10">
         <TopBar title="复习完成" onBack={() => navigate('/today')} />
         {doneCount === 0 ? (
           <EmptyState
@@ -159,7 +159,7 @@ export default function ReviewPage() {
   const cueCount = localRows.length + (card.mnemonic.口诀 ? 1 : 0)
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] px-4 pb-10">
+    <div className="mx-auto min-h-dvh max-w-[480px] lg:max-w-3xl px-4 pb-10">
       <TopBar title="复习知识卡" onBack={() => navigate('/today')} />
 
       <div className="mb-2 flex items-center justify-between gap-2">
