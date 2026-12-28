@@ -151,6 +151,10 @@ for (const { file, item: q } of questions) {
     const imgPath = join(root, 'public', q.image.replace(/^\.?\//, ''))
     if (!existsSync(imgPath)) err(where, `image 文件不存在：public/${q.image}`)
   }
+  if (q.refImage) {
+    const refPath = join(root, 'public', q.refImage.replace(/^\.?\//, ''))
+    if (!existsSync(refPath)) err(where, `refImage 文件不存在：public/${q.refImage}`)
+  }
 }
 
 // ── 5. 反向检查：卡片的 linkedQuestions ──

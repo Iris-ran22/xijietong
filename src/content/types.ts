@@ -56,6 +56,8 @@ export interface Question {
   image?: string
   /** 图片提示（如“颅底内面观”）：显示在图片左上角的小标签 */
   imageHint?: string
+  /** 参考对照图（如课本示意图）：显示在识别结构下方，点击可放大 */
+  refImage?: string
   modelIds?: string[]
   textbookQuote?: TextbookQuote
 }

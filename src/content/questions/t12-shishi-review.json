@@ -556,7 +556,8 @@
    "核对状态": "不适用",
    "微调说明": "来源为老师《实物复习》幻灯片，非教材原文"
   },
-  "imageHint": "颅底外面观"
+  "imageHint": "颅底外面观",
+  "refImage": "questions/shishi/ref/skull-base-outer.jpg"
  },
  {
   "id": "q-ss-20",
@@ -712,7 +713,8 @@
    "核对状态": "不适用",
    "微调说明": "来源为老师《实物复习》幻灯片，非教材原文"
   },
-  "imageHint": "颅底外面观"
+  "imageHint": "颅底外面观",
+  "refImage": "questions/shishi/ref/skull-base-outer.jpg"
  },
  {
   "id": "q-ss-25",
@@ -744,7 +746,8 @@
    "核对状态": "不适用",
    "微调说明": "来源为老师《实物复习》幻灯片，非教材原文"
   },
-  "imageHint": "颅底内面观"
+  "imageHint": "颅底内面观",
+  "refImage": "questions/shishi/ref/skull-base-inner.jpg"
  },
  {
   "id": "q-ss-26",
@@ -776,7 +779,8 @@
    "核对状态": "不适用",
    "微调说明": "来源为老师《实物复习》幻灯片，非教材原文"
   },
-  "imageHint": "颅骨矢状面观"
+  "imageHint": "颅骨矢状面观",
+  "refImage": "questions/shishi/ref/skull-sagittal.jpg"
  },
  {
   "id": "q-ss-27",

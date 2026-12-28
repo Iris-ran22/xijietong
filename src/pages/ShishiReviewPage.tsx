@@ -3,7 +3,7 @@
 // 已做：搜索词/滚动位置记忆（离开再回来还在原处）、部分图片加视图提示（颅底内外面观、矢状面观）、去掉辨认提示、桌面端多列
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Search, X } from 'lucide-react'
+import { Search, X, ZoomIn } from 'lucide-react'
 import { Card, EmptyState, Pill, TopBar, toast } from '../components/ui'
 import Highlight from '../components/ui/Highlight'
 import { getChapter, getSection, getShishiQuestions } from '../content'
@@ -22,6 +22,8 @@ export default function ShishiReviewPage() {
   const [sp, setSp] = useSearchParams()
   // 搜索词同时存在本地状态和地址栏 ?q=，并用 sessionStorage 记一份：离开页面再回来还保留
   const [query, setQueryState] = useState(() => sp.get('q') ?? sessionStorage.getItem(Q_KEY) ?? '')
+  // 参考对照图放大查看
+  const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null)
   const queryRef = useRef(query)
   queryRef.current = query
   useEffect(() => {
@@ -31,6 +33,15 @@ export default function ShishiReviewPage() {
     // 只在首次挂载时执行
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (!zoom) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZoom(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [zoom])
 
   const setQuery = useCallback(
     (v: string) => {
@@ -150,7 +161,7 @@ export default function ShishiReviewPage() {
       <Card className="mb-3">
         <p className="text-sm font-semibold text-ink">共 {all.length} 张标本图 · 直接看图对照，不用做题</p>
         <p className="mt-1 text-xs leading-relaxed text-ink-2">
-          来自老师《实物复习》83 页幻灯片（除封面和结束页），左边是标本/模型照片，右边是这张图要认出（或老师写的“各标号”）的结构。看图时自己先在心里指一遍，再对照文字看名称；可搜索结构名快速找到对应页。看过的位置会自动记住，切出去查东西再回来还是原处。
+          来自老师《实物复习》83 页幻灯片（除封面和结束页），左边是标本/模型照片，右边是这张图要认出（或老师写的“各标号”）的结构。看图时自己先在心里指一遍，再对照文字看名称；部分图片还配有带标号的参考对照图（颅底内面观、颅底外面观、颅骨矢状面观），点图可放大对照。可搜索结构名快速找到对应页；看过的位置会自动记住，切出去查东西再回来还是原处。
         </p>
       </Card>
 
@@ -218,10 +229,60 @@ export default function ShishiReviewPage() {
                       <Highlight text={ans} query={query} />
                     </p>
                   </div>
+                  {q.refImage && (() => {
+                    const refSrc = `${import.meta.env.BASE_URL}${q.refImage.replace(/^\/+/, '')}`
+                    const title = `参考图 · ${q.imageHint || '对照图'}`
+                    return (
+                      <div className="mt-2.5">
+                        <p className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-ink-2">
+                          <ZoomIn size={13} className="text-primary" /> {title}（带标号示意图，点图放大对照）
+                        </p>
+                        <button
+                          type="button"
+                          aria-label={`放大查看${title}`}
+                          onClick={() => setZoom({ src: refSrc, alt: `${title}（带标号示意图）` })}
+                          className="relative block w-full overflow-hidden rounded-2xl border border-line bg-white transition-transform active:scale-[0.99]"
+                        >
+                          <div className="aspect-[5/4] w-full">
+                            <img src={refSrc} alt={`${title} 示意图`} loading="lazy" className="h-full w-full object-contain" />
+                          </div>
+                          <span className="absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-surface/90 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-[var(--shadow-card)]">
+                            <ZoomIn size={12} /> 点图放大
+                          </span>
+                        </button>
+                      </div>
+                    )
+                  })()}
                 </Card>
               </div>
             )
           })}
+        </div>
+      )}
+
+      {/* 参考图放大查看 */}
+      {zoom && (
+        <div
+          className="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-black/85 p-3"
+          role="dialog"
+          aria-label="查看参考大图"
+          onClick={() => setZoom(null)}
+        >
+          <button
+            type="button"
+            aria-label="关闭大图"
+            onClick={() => setZoom(null)}
+            className="absolute top-4 right-4 flex size-11 items-center justify-center rounded-full bg-white/95 text-ink shadow active:scale-95"
+          >
+            <X size={22} />
+          </button>
+          <img
+            src={zoom.src}
+            alt={zoom.alt}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[86vh] max-w-full rounded-xl bg-white object-contain"
+          />
+          <p className="mt-2 text-center text-xs text-white/85">{zoom.alt}</p>
         </div>
       )}
     </div>
