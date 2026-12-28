@@ -1,6 +1,6 @@
 // 今日首页的数据汇总：考试倒计时、到期任务、进度、打卡状态、每日口诀
 import { useCallback, useEffect, useState } from 'react'
-import { ALL_CARDS, getCard, getQuestion } from '../../content'
+import { TEXTBOOK_CARDS, getCard, getQuestion } from '../../content'
 import type { KnowledgeCard, Question } from '../../content/types'
 import * as repo from '../../db/repositories'
 import type { CheckinRecord, ScheduleRecord, SettingsRecord } from '../../db/schema'
@@ -32,7 +32,7 @@ export interface TodayData {
 }
 
 /** 按日期稳定地挑一条口诀（同一天每次打开都一样） */
-export function pickMnemonicCard(today: string, cards: KnowledgeCard[] = ALL_CARDS): KnowledgeCard | null {
+export function pickMnemonicCard(today: string, cards: KnowledgeCard[] = TEXTBOOK_CARDS): KnowledgeCard | null {
   const pool = cards.filter((c) => c.mnemonic.口诀.trim().length > 0)
   if (pool.length === 0) return null
   let h = 0
@@ -70,9 +70,9 @@ export async function loadTodayData(): Promise<TodayData> {
   const doneToday = schedules.filter((s) => s.lastReviewAt === today).length
   const remainingDue = dueAll.length
 
-  // 建议新学：没有任何排程的知识卡，最多 dailyNewLimit 张
+  // 建议新学：没有任何排程的教材知识卡（不含实验要点 ch8），最多 dailyNewLimit 张
   const scheduledCardIds = new Set(schedules.filter((s) => s.kind === 'card').map((s) => s.refId))
-  const newCards = ALL_CARDS.filter((c) => !scheduledCardIds.has(c.id)).slice(0, Math.max(0, settings.dailyNewLimit))
+  const newCards = TEXTBOOK_CARDS.filter((c) => !scheduledCardIds.has(c.id)).slice(0, Math.max(0, settings.dailyNewLimit))
 
   const streak = computeStreak(
     allCheckins.map((c) => c.date),

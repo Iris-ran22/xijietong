@@ -1,6 +1,6 @@
 // 系解通 · 3D 查看器（S6.3 起，S6.4 通用化：颅骨 / 心脏 / 脑）：旋转/缩放/平移、点选高亮、分层显隐、搜索定位、复位
 // 技术：three.js + @react-three/fiber + drei OrbitControls + DRACOLoader（解码器放 public/draco/）
-import { forwardRef, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { forwardRef, Suspense, useEffect, useImperativeHandle, useMemo, useRef, type MutableRefObject } from 'react'
 import { Canvas, useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
@@ -74,25 +74,6 @@ function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<s
 
 function Scene({ url, aliases, layers, classify, visible, hidden, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady, handleRef }: SceneProps) {
   const { camera, gl } = useThree()
-  // 按住 Shift 时左键拖动 = 平移（不需要额外按钮；右键拖动也是平移）
-  const [shiftDown, setShiftDown] = useState(false)
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key === 'Shift') setShiftDown(true)
-    }
-    const up = (e: KeyboardEvent) => {
-      if (e.key === 'Shift') setShiftDown(false)
-    }
-    const blur = () => setShiftDown(false)
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    window.addEventListener('blur', blur)
-    return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-      window.removeEventListener('blur', blur)
-    }
-  }, [])
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const gltf = useLoader(GLTFLoader, url, (loader) => {
     const draco = new DRACOLoader()
@@ -276,12 +257,13 @@ function Scene({ url, aliases, layers, classify, visible, hidden, isolate, ghost
           />
         ))}
       </group>
+      {/* OrbitControls 内置：左键拖动旋转；按住 Shift + 左键拖动平移（由 OrbitControls 自己识别 Shift）；右键拖动平移；滚轮缩放 */}
       <OrbitControls
         ref={controlsRef}
         makeDefault
         enableDamping
         mouseButtons={{
-          LEFT: shiftDown ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+          LEFT: THREE.MOUSE.ROTATE,
           MIDDLE: THREE.MOUSE.DOLLY,
           RIGHT: THREE.MOUSE.PAN,
         }}

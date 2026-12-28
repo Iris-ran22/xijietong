@@ -477,8 +477,8 @@ export default function Anatomy3DPage() {
         {webgl && (
           <>
             <p className="pointer-events-none absolute top-2.5 left-3 max-w-[calc(100%-4rem)] rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-ink-2 backdrop-blur">
-              <span className="lg:hidden">单指旋转 · 双指缩放/平移 · 点一下看名称 · 连续点两下消失（逐层点逐层消失）</span>
-              <span className="hidden lg:inline">左键拖动旋转 · Shift+左键 / 右键拖动平移 · 滚轮缩放 · 点一下看名称 · 连点两下消失（逐层点逐层消失）</span>
+              <span className="lg:hidden">单指旋转 · 双指缩放/平移 · 点一下看名称 · 连续点两下消失</span>
+              <span className="hidden lg:inline">左键拖动旋转 · Shift+左键 / 右键拖动平移 · 滚轮缩放 · 点一下看名称 · 连点两下消失</span>
             </p>
             <button
               type="button"
@@ -659,7 +659,7 @@ export default function Anatomy3DPage() {
             </div>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-ink-2">
-            点一下是选中看名称/信息卡；连续点两下（双击/双点），这个结构就消失；在同一个位置继续连点两下，会由外到里一层层消失（从哪个角度点到的结构都会消失）。想恢复：点层开关旁的「已隐藏 N 个 · 点此恢复」，可单独显现或全部显现。也可以在「结构列表」里搜索并点选单个结构（会自动单独显示、镜头对准，可看信息卡、跳知识点卡、练相关题、加入复习计划）。
+            点一下是选中看名称/信息卡；连续点两下（双击/双点），这个结构就消失。想恢复：点层开关旁的「已隐藏 N 个 · 点此恢复」，可单独显现或全部显现。也可以在「结构列表」里搜索并点选单个结构（会自动单独显示、镜头对准，可看信息卡、跳知识点卡、练相关题、加入复习计划）。
           </p>
         </Card>
       )}
@@ -689,7 +689,7 @@ export default function Anatomy3DPage() {
       <div className="mb-3 hidden rounded-2xl bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-ink-2 lg:block">
         <p className="mb-1 font-semibold text-ink">操作小贴士</p>
         <p>手机：单指旋转 · 双指缩放/平移；电脑：左键拖动旋转 · Shift+左键 或 右键拖动平移 · 滚轮缩放</p>
-        <p className="mt-1">点一下结构是选中看名称；<b>连续点两下（双击）结构，它就消失</b>（从哪个角度看，点到的结构都会消失）；同一位置继续连点两下，会一层一层往里消失；层开关旁「已隐藏 N 个 · 点此恢复」可单独显现或全部显现。</p>
+        <p className="mt-1">点一下结构是选中看名称；<b>连续点两下（双击）结构，它就消失</b>；层开关旁「已隐藏 N 个 · 点此恢复」可单独显现或全部显现。</p>
         <p className="mt-1">右下角按钮可全屏；「结构列表」里搜索并点选单个结构会自动单独显示、镜头对准（可看信息卡、跳知识点卡、练相关题、加入复习计划）。</p>
         <p className="mt-1">双击某个结构可把它隐藏；隐藏后层开关旁会出现「已隐藏 N 个 · 点此恢复」，可单独显现或全部显现。</p>
         <p className="mt-1">共 15 个模型包、2366 个可点选结构；结构说明参考人卫《系统解剖学》第 9 版及公开资料，以第 10 版教材和老师讲授为准。</p>

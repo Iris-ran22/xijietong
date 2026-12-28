@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BookOpen, CalendarDays, ListChecks, Play, Settings, Sparkles } from 'lucide-react'
 import { Button, Card, Pill, TopBar, toast } from '../components/ui'
-import { ALL_CARDS, getCard, getQuestion } from '../content'
+import { TEXTBOOK_CARDS, getCard, getQuestion } from '../content'
 import type { KnowledgeCard, Question } from '../content/types'
 import * as repo from '../db/repositories'
 import type { ScheduleRecord, SettingsRecord } from '../db/schema'
@@ -81,7 +81,7 @@ export default function PlanPage() {
     }
 
     const cardScheduled = new Set(schedules.filter((sc) => sc.kind === 'card').map((sc) => sc.refId))
-    const unscheduled = ALL_CARDS.filter((c) => !cardScheduled.has(c.id))
+    const unscheduled = TEXTBOOK_CARDS.filter((c) => !cardScheduled.has(c.id))
 
     setSettings(s)
     setToday(t)
@@ -273,7 +273,7 @@ export default function PlanPage() {
         <h2 className="mb-2 text-base font-bold text-ink">还没学的新知识卡</h2>
         {unscheduledCards.length === 0 ? (
           <Card>
-            <p className="text-sm text-ink-2">全部 {ALL_CARDS.length} 张知识卡都已进入复习计划 🎉</p>
+            <p className="text-sm text-ink-2">全部 {TEXTBOOK_CARDS.length} 张教材知识卡都已进入复习计划 🎉</p>
           </Card>
         ) : (
           <Card>

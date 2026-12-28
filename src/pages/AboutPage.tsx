@@ -13,7 +13,7 @@ export default function AboutPage() {
           🦷
         </div>
         <h1 className="mt-2 text-xl font-bold text-ink">系解通</h1>
-        <p className="text-xs text-ink-2">系统解剖学复习助手 · v1.4.1</p>
+        <p className="text-xs text-ink-2">系统解剖学复习助手 · v1.4.2</p>
         <p className="mt-2 text-[13px] leading-relaxed text-ink-2">刷题 · 知识点 · 口诀 · 打卡 · 番茄钟 · 遗忘曲线复习计划</p>
       </Card>
 
