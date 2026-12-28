@@ -2,7 +2,7 @@
 // 交互：单指旋转、双指缩放/平移、点选高亮 + 结构信息卡、分层显隐、搜索定位、复位
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { BookOpen, Box, CalendarPlus, Eye, EyeOff, Focus, Layers, List, Maximize2, Minimize2, Move, RotateCcw, RotateCw, SquarePen } from 'lucide-react'
+import { BookOpen, Box, CalendarPlus, Eye, EyeOff, Focus, List, Maximize2, Minimize2, RotateCcw, SquarePen } from 'lucide-react'
 import { useProgress } from '@react-three/drei'
 import { BottomSheet, Button, Card, Pill, TopBar, toast } from '../components/ui'
 import Highlight from '../components/ui/Highlight'
@@ -170,13 +170,9 @@ export default function Anatomy3DPage() {
   const [selected, setSelected] = useState<string | null>(initNode || null)
   const [isolate, setIsolate] = useState(params.get('isolate') === '1')
   const [ghost, setGhost] = useState(false)
-  // 双击隐藏的结构（局部删除）；可从「已隐藏」面板单独显现或全部显现
+  // 被连续点两下（双击）隐藏的结构：同一处再双击就逐层往里消失。可在「已隐藏」面板恢复
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [hiddenSheetOpen, setHiddenSheetOpen] = useState(false)
-  // 电脑端左键拖动方式：旋转 / 平移（上下左右移动模型）
-  const [dragMode, setDragMode] = useState<'rotate' | 'pan'>('rotate')
-  // 穿透点击：打开后同一位置连续点击，依次选到被外层挡住的内层结构
-  const [clickThrough, setClickThrough] = useState(false)
   const lastTapRef = useRef<{ name: string; t: number } | null>(null)
   const [visible, setVisible] = useState<Set<LayerId>>(() => new Set(initPkg.layers.map((l) => l.id)))
   const [listOpen, setListOpen] = useState(false)
@@ -328,8 +324,9 @@ export default function Anatomy3DPage() {
     [labelOf],
   )
 
+  // 点一下 = 选中看信息卡；同一结构连续点两下（650ms 内）= 把它隐藏（逐层点逐层消失）；点空白处取消选中
   const handleSelect = useCallback(
-    (name: string | null, meta?: { depth: number; total: number }) => {
+    (name: string | null) => {
       if (!name) {
         lastTapRef.current = null
         setSelected(null)
@@ -338,26 +335,15 @@ export default function Anatomy3DPage() {
         return
       }
       const now = Date.now()
-      if (clickThrough) {
-        // 穿透模式下：连续点击逐层选里面结构；此时双击不触发隐藏，避免冲突
-        lastTapRef.current = null
-        setSelected(name)
-        if (meta && meta.total > 1 && meta.depth > 0) {
-          toast(`已选到里层：${labelOf(name)}（第 ${meta.depth + 1}/${meta.total} 层，再点同一处继续往里选）`, 'default')
-        }
-        return
-      }
       const last = lastTapRef.current
       if (last && last.name === name && now - last.t < 650) {
-        // 双击同一个结构：把它隐藏（局部删除）
         hideStructure(name)
         return
       }
       lastTapRef.current = { name, t: now }
       setSelected(name)
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [labelOf, hideStructure, clickThrough],
+    [hideStructure],
   )
 
   const pickFromList = (name: string) => {
@@ -470,13 +456,11 @@ export default function Anatomy3DPage() {
                 classify={pkg.classify}
                 visible={visible}
                 hidden={hidden}
-                panMode={dragMode === 'pan'}
                 isolate={isolate}
                 ghost={ghost}
                 selected={selected}
                 onSelect={handleSelect}
-                clickThrough={clickThrough}
-                onDoubleClickMesh={clickThrough ? undefined : hideStructure}
+                onDoubleClickMesh={hideStructure}
               />
             </ViewerErrorBoundary>
           )}
@@ -489,49 +473,9 @@ export default function Anatomy3DPage() {
         {webgl && (
           <>
             <p className="pointer-events-none absolute top-2.5 left-3 max-w-[calc(100%-4rem)] rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-ink-2 backdrop-blur">
-              <span className="lg:hidden">单指旋转 · 双指缩放/平移 · 点选结构 · 双击隐藏 · 开「穿透」可选里层结构</span>
-              <span className="hidden lg:inline">左键拖动旋转 · 切「平移」可上下左右移动 · 滚轮缩放 · 双击隐藏 · 开「穿透」后同一位置连续点击可选里层结构</span>
+              <span className="lg:hidden">单指旋转 · 双指缩放/平移 · 点一下看名称 · 连续点两下消失（逐层点逐层消失）</span>
+              <span className="hidden lg:inline">左键拖动旋转 · Shift+左键 / 右键拖动平移 · 滚轮缩放 · 点一下看名称 · 连点两下消失（逐层点逐层消失）</span>
             </p>
-            {/* 电脑端：左键拖动 旋转 / 平移 切换 */}
-            <div className={`absolute left-3 z-10 hidden overflow-hidden rounded-full border border-line bg-surface/90 shadow-[var(--shadow-card)] backdrop-blur lg:flex ${isFs && selected ? 'bottom-16' : 'bottom-3'}`}>
-              <button
-                type="button"
-                aria-pressed={dragMode === 'rotate'}
-                onClick={() => setDragMode('rotate')}
-                className={`flex h-11 items-center gap-1 px-3.5 text-xs font-semibold transition-colors ${dragMode === 'rotate' ? 'bg-primary text-white' : 'text-ink-2 hover:bg-bg'}`}
-              >
-                <RotateCw size={15} /> 旋转
-              </button>
-              <button
-                type="button"
-                aria-pressed={dragMode === 'pan'}
-                onClick={() => setDragMode('pan')}
-                className={`flex h-11 items-center gap-1 px-3.5 text-xs font-semibold transition-colors ${dragMode === 'pan' ? 'bg-primary text-white' : 'text-ink-2 hover:bg-bg'}`}
-              >
-                <Move size={15} /> 平移
-              </button>
-              <button
-                type="button"
-                aria-pressed={clickThrough}
-                title="打开后：同一位置连续点击，依次选到被外层挡住的内层结构"
-                onClick={() => setClickThrough((v) => !v)}
-                className={`flex h-11 items-center gap-1 px-3.5 text-xs font-semibold transition-colors ${clickThrough ? 'bg-lavender text-ink' : 'text-ink-2 hover:bg-bg'}`}
-              >
-                <Layers size={15} /> 穿透
-              </button>
-            </div>
-            {/* 手机端：穿透切换（打开后同一位置连续点击可选里层结构） */}
-            <button
-              type="button"
-              aria-pressed={clickThrough}
-              aria-label="穿透点击：连续点击可选里层结构"
-              onClick={() => setClickThrough((v) => !v)}
-              className={`absolute left-3 z-10 flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold shadow-[var(--shadow-card)] backdrop-blur transition-colors lg:hidden ${
-                isFs && selected ? 'bottom-16' : 'bottom-3'
-              } ${clickThrough ? 'border-transparent bg-lavender text-ink' : 'border-line bg-surface/90 text-ink-2'}`}
-            >
-              <Layers size={15} /> 穿透
-            </button>
             <button
               type="button"
               aria-label="复位视角"
@@ -641,13 +585,6 @@ export default function Anatomy3DPage() {
               >
                 <EyeOff size={15} /> {ghost && !isolate ? '关闭半透明' : '其余半透明'}
               </button>
-              <button
-                type="button"
-                onClick={() => hideStructure(selected)}
-                className="flex h-11 items-center gap-1.5 rounded-full border border-line bg-bg px-3.5 text-[13px] font-semibold text-ink-2 transition-colors active:scale-95"
-              >
-                <EyeOff size={15} /> 隐藏它
-              </button>
             </div>
           )}
           {selectedInfo ? (
@@ -718,7 +655,7 @@ export default function Anatomy3DPage() {
             </div>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-ink-2">
-            点一下画面里的结构，或在「结构列表」里搜索名称（列表选中会自动只显示它，里面藏着的深层结构也看得清）；被外层挡住的内层结构可以打开左下角「穿透」后在同一位置连续点击逐层选，也能在列表里直接搜；选中后可「只看这个结构」「其余半透明」「隐藏它」，还能一键跳到知识点卡、练相关题、加入复习计划。
+            点一下是选中看名称/信息卡；连续点两下（双击/双点），这个结构就消失；在同一个位置继续连点两下，会由外到里一层层消失（从哪个角度点到的结构都会消失）。想恢复：点层开关旁的「已隐藏 N 个 · 点此恢复」，可单独显现或全部显现。也可以在「结构列表」里搜索并点选单个结构（会自动单独显示、镜头对准，可看信息卡、跳知识点卡、练相关题、加入复习计划）。
           </p>
         </Card>
       )}
@@ -747,10 +684,9 @@ export default function Anatomy3DPage() {
         <div className="min-w-0 lg:sticky lg:top-4">
       <div className="mb-3 hidden rounded-2xl bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-ink-2 lg:block">
         <p className="mb-1 font-semibold text-ink">操作小贴士</p>
-        <p>手机：单指旋转 · 双指缩放/平移 · 点选结构看信息卡</p>
-        <p className="mt-1">电脑：左键拖动旋转；点画布左下角「平移」后左键拖动可上下左右移动模型（或直接右键拖动平移）；滚轮缩放；双击隐藏结构。</p>
-        <p className="mt-1">看被挡住的内层结构：打开「穿透」，在同一个位置连续点击就会由外到里逐层选中（如 鼻骨 → 鼻中隔 → 犁骨）；穿透模式下双击不隐藏，关掉穿透即可恢复双击隐藏。</p>
-        <p className="mt-1">右下角按钮可全屏；「结构列表」里搜索并点选会自动单独显示该结构、镜头自动对准；选中后可切换「只看这个结构」「其余半透明」。</p>
+        <p>手机：单指旋转 · 双指缩放/平移；电脑：左键拖动旋转 · Shift+左键 或 右键拖动平移 · 滚轮缩放</p>
+        <p className="mt-1">点一下结构是选中看名称；<b>连续点两下（双击）结构，它就消失</b>（从哪个角度看，点到的结构都会消失）；同一位置继续连点两下，会一层一层往里消失；层开关旁「已隐藏 N 个 · 点此恢复」可单独显现或全部显现。</p>
+        <p className="mt-1">右下角按钮可全屏；「结构列表」里搜索并点选单个结构会自动单独显示、镜头对准（可看信息卡、跳知识点卡、练相关题、加入复习计划）。</p>
         <p className="mt-1">双击某个结构可把它隐藏；隐藏后层开关旁会出现「已隐藏 N 个 · 点此恢复」，可单独显现或全部显现。</p>
         <p className="mt-1">共 15 个模型包、2366 个可点选结构；结构说明参考人卫《系统解剖学》第 9 版及公开资料，以第 10 版教材和老师讲授为准。</p>
       </div>

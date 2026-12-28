@@ -1,6 +1,6 @@
 // 系解通 · 3D 查看器（S6.3 起，S6.4 通用化：颅骨 / 心脏 / 脑）：旋转/缩放/平移、点选高亮、分层显隐、搜索定位、复位
 // 技术：three.js + @react-three/fiber + drei OrbitControls + DRACOLoader（解码器放 public/draco/）
-import { forwardRef, Suspense, useEffect, useImperativeHandle, useMemo, useRef, type MutableRefObject } from 'react'
+import { forwardRef, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState, type MutableRefObject } from 'react'
 import { Canvas, useLoader, useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
@@ -30,19 +30,16 @@ interface ViewerProps {
   /** 节点名 → 分层 */
   classify: (name: string) => LayerId
   visible: Set<LayerId>
-  /** 被用户单独隐藏（双击隐藏）的结构名集合 */
+  /** 被用户点掉（隐藏）的结构名集合 */
   hidden?: Set<string>
-  /** 电脑端左键拖动模式：false=旋转（默认），true=平移（上下左右移动模型） */
-  panMode?: boolean
-  /** 穿透点击：同一位置连续点击时，依次选到被外层挡住的内层结构 */
-  clickThrough?: boolean
   /** 只看选中的这一个结构（隐藏其他所有结构） */
   isolate?: boolean
   /** 选中时其余结构半透明（便于看清深层结构的位置） */
   ghost?: boolean
   selected: string | null
-  onSelect: (name: string | null, meta?: { depth: number; total: number }) => void
-  /** 双击某个结构（桌面鼠标双击 / 触屏快速双击） */
+  /** 点一下结构（选中看名称/信息卡） */
+  onSelect: (name: string | null) => void
+  /** 连续点两下（双击）结构：把它隐藏，逐层点逐层消失 */
   onDoubleClickMesh?: (name: string) => void
   /** 模型就绪后回调（结构数量） */
   onReady?: (info: { count: number }) => void
@@ -75,8 +72,27 @@ function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<s
   return items
 }
 
-function Scene({ url, aliases, layers, classify, visible, hidden, panMode, clickThrough, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady, handleRef }: SceneProps) {
+function Scene({ url, aliases, layers, classify, visible, hidden, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady, handleRef }: SceneProps) {
   const { camera, gl } = useThree()
+  // 按住 Shift 时左键拖动 = 平移（不需要额外按钮；右键拖动也是平移）
+  const [shiftDown, setShiftDown] = useState(false)
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === 'Shift') setShiftDown(true)
+    }
+    const up = (e: KeyboardEvent) => {
+      if (e.key === 'Shift') setShiftDown(false)
+    }
+    const blur = () => setShiftDown(false)
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', blur)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', blur)
+    }
+  }, [])
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const gltf = useLoader(GLTFLoader, url, (loader) => {
     const draco = new DRACOLoader()
@@ -223,61 +239,13 @@ function Scene({ url, aliases, layers, classify, visible, hidden, panMode, click
     [items, bounds, camera, defaultPos],
   )
 
-  // 穿透点击需要记录的“上一次点击位置 + 该处所有命中结构”
-  const lastCycleRef = useRef<{ x: number; y: number; names: string[]; idx: number } | null>(null)
-  const resolveName = (obj: THREE.Object3D) => {
-    const mesh = obj as THREE.Mesh
-    const original = typeof mesh.userData?.name === 'string' ? mesh.userData.name : ''
-    const loaded = mesh.name || mesh.parent?.name || ''
-    return original || aliases[loaded] || loaded
-  }
-
-  // 拖动结束后的 click 才当作点选（R3F 的 e.delta 是按下到抬起的像素距离）
+  // 点一下结构（拖动超过 6px 不算点击）：交给父组件把它隐藏掉——逐层点逐层消失
   const handleClick = (name: string) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (e.delta > 6) return
     if (hidden?.has(name)) return
     if (isolate && selected && name !== selected) return
-    // 算出这个点击位置从外到内命中的全部可见结构（去重）
-    const stack: string[] = []
-    const hits = [...(e.intersections ?? [])].sort((a, b) => a.distance - b.distance)
-    for (const h of hits) {
-      const o = h.object as THREE.Mesh
-      if (!o.visible) continue
-      let vis = true
-      let p = o.parent
-      while (p) {
-        if (!p.visible) { vis = false; break }
-        p = p.parent
-      }
-      if (!vis) continue
-      const nm = resolveName(o)
-      if (!nm || stack.includes(nm) || hidden?.has(nm)) continue
-      stack.push(nm)
-    }
-    let chosen = name
-    let depth = 0
-    const total = Math.max(1, stack.length)
-    if (clickThrough && stack.length > 1) {
-      const ne = e.nativeEvent as MouseEvent
-      const cx = ne.clientX
-      const cy = ne.clientY
-      const last = lastCycleRef.current
-      if (last && Math.hypot(cx - last.x, cy - last.y) < 12 && last.names.join('|') === stack.join('|')) {
-        const next = (last.idx + 1) % stack.length
-        last.idx = next
-        chosen = stack[next]
-        depth = next
-      } else {
-        lastCycleRef.current = { x: cx, y: cy, names: stack, idx: 0 }
-        chosen = stack[0]
-        depth = 0
-      }
-    } else if (!clickThrough) {
-      lastCycleRef.current = null
-    }
-    if (!stack.includes(chosen) || hidden?.has(chosen)) chosen = name
-    onSelect(chosen, { depth, total })
+    onSelect(name)
   }
 
   return (
@@ -296,6 +264,7 @@ function Scene({ url, aliases, layers, classify, visible, hidden, panMode, click
             onClick={handleClick(it.name)}
             onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
               e.stopPropagation()
+              if (hidden?.has(it.name)) return
               onDoubleClickMesh?.(it.name)
             }}
             onPointerOver={() => {
@@ -312,7 +281,7 @@ function Scene({ url, aliases, layers, classify, visible, hidden, panMode, click
         makeDefault
         enableDamping
         mouseButtons={{
-          LEFT: panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+          LEFT: shiftDown ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
           MIDDLE: THREE.MOUSE.DOLLY,
           RIGHT: THREE.MOUSE.PAN,
         }}
@@ -333,7 +302,7 @@ interface ModelViewerProps extends ViewerProps {
 }
 
 const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function ModelViewer(
-  { url, aliases, layers, classify, visible, hidden, panMode, clickThrough, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady },
+  { url, aliases, layers, classify, visible, hidden, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady },
   ref,
 ) {
   const handleRef = useRef<ModelViewerHandle | null>(null)
@@ -362,8 +331,6 @@ const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function Mod
           classify={classify}
           visible={visible}
           hidden={hidden}
-          panMode={panMode}
-          clickThrough={clickThrough}
           isolate={isolate}
           ghost={ghost}
           selected={selected}
