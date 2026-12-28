@@ -62,9 +62,9 @@ function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<s
     const name = original || aliases[loadedName] || loadedName
     const layer = classify(name)
     const material = new THREE.MeshStandardMaterial({
-      color: colorOf.get(layer) ?? '#F1E4CC',
-      roughness: 0.72,
-      metalness: 0.03,
+      color: colorOf.get(layer) ?? '#C5A26B',
+      roughness: 0.65,
+      metalness: 0.02,
     })
     mesh.material = material
     items.push({ mesh, name, layer })
@@ -121,14 +121,14 @@ function Scene({ url, aliases, layers, classify, visible, hidden, isolate, ghost
       const mat = it.mesh.material as THREE.MeshStandardMaterial
       if (!mat || !mat.color) continue
       if (it.name === selected) {
-        mat.color.set('#FFC53D')
-        mat.emissive.set('#FF8A00')
-        mat.emissiveIntensity = 0.75
+        mat.color.set('#FFB81A')
+        mat.emissive.set('#FF6D00')
+        mat.emissiveIntensity = 0.9
         mat.transparent = false
         mat.opacity = 1
         mat.depthWrite = true
       } else {
-        mat.color.set(baseColor.get(it.layer) ?? '#F1E4CC')
+        mat.color.set(baseColor.get(it.layer) ?? '#C5A26B')
         mat.emissive.set('#000000')
         mat.emissiveIntensity = 0
         if (selected && ghost && !isolate) {
@@ -232,10 +232,11 @@ function Scene({ url, aliases, layers, classify, visible, hidden, isolate, ghost
   return (
     <>
       <color attach="background" args={['#F6F1FB']} />
-      <ambientLight intensity={1.15} />
-      <hemisphereLight args={['#ffffff', '#d9c7b8', 0.55]} />
-      <directionalLight position={[2, 3, 4]} intensity={1.35} />
-      <directionalLight position={[-3, -1.5, -2.5]} intensity={0.55} />
+      {/* 光照：主光 + 补光拉开明暗层次，让较深的结构颜色更清楚 */}
+      <ambientLight intensity={0.78} />
+      <hemisphereLight args={['#ffffff', '#cbb9a8', 0.42]} />
+      <directionalLight position={[2, 3, 4]} intensity={1.5} />
+      <directionalLight position={[-3, -1.5, -2.5]} intensity={0.45} />
       <group position={[-bounds.center.x, -bounds.center.y, -bounds.center.z]}>
         {items.map((it) => (
           <primitive

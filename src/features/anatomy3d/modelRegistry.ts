@@ -43,11 +43,11 @@ export interface ModelPackage {
 
 // ── 颅骨与颌面 ──
 export const SKULL_LAYERS: LayerDef[] = [
-  { id: 'bone', label: '颅骨与下颌骨', color: '#F1E4CC' },
-  { id: 'tooth', label: '恒牙 28 颗', color: '#FFFFFF' },
-  { id: 'ossicle', label: '听小骨', color: '#E4C9A0' },
-  { id: 'cartilage', label: '鼻软骨', color: '#B9D6F2' },
-  { id: 'sinus', label: '鼻旁窦与筛小房', color: '#F4C7C3' },
+  { id: 'bone', label: '颅骨与下颌骨', color: '#C5A26B' },
+  { id: 'tooth', label: '恒牙 28 颗', color: '#E9E1CD' },
+  { id: 'ossicle', label: '听小骨', color: '#8A5A3C' },
+  { id: 'cartilage', label: '鼻软骨', color: '#5787C2' },
+  { id: 'sinus', label: '鼻旁窦与筛小房', color: '#C25A5A' },
 ]
 function classifySkull(name: string): LayerId {
   if (/incisor|canine|premolar|molar/i.test(name)) return 'tooth'
@@ -59,11 +59,11 @@ function classifySkull(name: string): LayerId {
 
 // ── 心脏与大血管根部 ──
 export const HEART_LAYERS: LayerDef[] = [
-  { id: 'chamber', label: '心腔', color: '#F3C4C4' },
-  { id: 'valve', label: '瓣膜', color: '#F7E2A8' },
-  { id: 'muscle', label: '乳头肌', color: '#E7B9A6' },
-  { id: 'coronary', label: '冠状血管', color: '#E98C8C' },
-  { id: 'vessel', label: '大血管根部', color: '#BFD9F2' },
+  { id: 'chamber', label: '心腔', color: '#C76A6A' },
+  { id: 'valve', label: '瓣膜', color: '#DDBB52' },
+  { id: 'muscle', label: '乳头肌', color: '#8E3B3B' },
+  { id: 'coronary', label: '冠状血管', color: '#D91E1E' },
+  { id: 'vessel', label: '大血管根部', color: '#4F7FB5' },
 ]
 function classifyHeart(name: string): LayerId {
   if (/papillary|chordae|trabecula/i.test(name)) return 'muscle'
@@ -76,12 +76,12 @@ function classifyHeart(name: string): LayerId {
 
 // ── 脑（端脑、间脑、脑干、小脑、脑室与脑膜）──
 export const BRAIN_LAYERS: LayerDef[] = [
-  { id: 'cortex', label: '大脑皮质（脑回/脑沟）', color: '#F3D6C8' },
-  { id: 'white', label: '白质与基底核', color: '#D9C7E8' },
-  { id: 'dien', label: '间脑', color: '#F6C9D8' },
-  { id: 'stem', label: '脑干', color: '#F2E0B8' },
-  { id: 'cerebellum', label: '小脑', color: '#C9E4D0' },
-  { id: 'ventricle', label: '脑室与脑膜', color: '#BFD9F2' },
+  { id: 'cortex', label: '大脑皮质（脑回/脑沟）', color: '#C98B76' },
+  { id: 'white', label: '白质与基底核', color: '#8A72B0' },
+  { id: 'dien', label: '间脑', color: '#C46584' },
+  { id: 'stem', label: '脑干', color: '#B58838' },
+  { id: 'cerebellum', label: '小脑', color: '#5A9870' },
+  { id: 'ventricle', label: '脑室与脑膜', color: '#4A82BD' },
 ]
 function classifyBrain(name: string): LayerId {
   if (/ventricle|aqueduct|choroid|falx|tentorium|dura|diaphragma|interventricular foramen/i.test(name)) return 'ventricle'
@@ -95,12 +95,12 @@ function classifyBrain(name: string): LayerId {
 
 // ── 内脏与内分泌 ──
 export const VISCERA_LAYERS: LayerDef[] = [
-  { id: 'digestive', label: '消化系统', color: '#F3C4C4' },
-  { id: 'respiratory', label: '呼吸系统', color: '#BFD9F2' },
-  { id: 'urinary', label: '泌尿系统', color: '#F7E2A8' },
-  { id: 'repro', label: '男性生殖', color: '#D9C7E8' },
-  { id: 'endocrine', label: '内分泌腺', color: '#C9E4D0' },
-  { id: 'peritoneum', label: '腹膜与系膜', color: '#F3D6C8' },
+  { id: 'digestive', label: '消化系统', color: '#C4685A' },
+  { id: 'respiratory', label: '呼吸系统', color: '#568AC4' },
+  { id: 'urinary', label: '泌尿系统', color: '#C29A2E' },
+  { id: 'repro', label: '男性生殖', color: '#8A69AD' },
+  { id: 'endocrine', label: '内分泌腺', color: '#579A70' },
+  { id: 'peritoneum', label: '腹膜与系膜', color: '#A9866A' },
 ]
 function classifyViscera(n: string): LayerId {
   if (/thyroid|parathyroid|adrenal|suprarenal|pituitary|hypophysis|pineal|thymus|paraganglion/i.test(n)) return 'endocrine'
@@ -113,10 +113,10 @@ function classifyViscera(n: string): LayerId {
 
 // ── 脊柱、胸廓与喉软骨 ──
 export const TRUNK_LAYERS: LayerDef[] = [
-  { id: 'spine', label: '椎骨与骶尾', color: '#F1E4CC' },
-  { id: 'thorax', label: '肋与胸骨', color: '#F7E2A8' },
-  { id: 'larynx', label: '喉软骨', color: '#BFD9F2' },
-  { id: 'joint', label: '椎间盘与关节', color: '#D9C7E8' },
+  { id: 'spine', label: '椎骨与骶尾', color: '#B58B52' },
+  { id: 'thorax', label: '肋与胸骨', color: '#D4B46E' },
+  { id: 'larynx', label: '喉软骨', color: '#4E82BC' },
+  { id: 'joint', label: '椎间盘与关节', color: '#7A66A6' },
 ]
 function classifyTrunk(n: string): LayerId {
   if (/thyroid cartilage|cricoid|arytenoid|corniculate/i.test(n)) return 'larynx'
@@ -127,8 +127,8 @@ function classifyTrunk(n: string): LayerId {
 
 // ── 四肢骨与骨盆 ──
 export const LIMB_LAYERS: LayerDef[] = [
-  { id: 'upper', label: '上肢骨（含肩带）', color: '#F1E4CC' },
-  { id: 'lower', label: '下肢骨与骨盆', color: '#E4C9A0' },
+  { id: 'upper', label: '上肢骨（含肩带）', color: '#C5A26B' },
+  { id: 'lower', label: '下肢骨与骨盆', color: '#A07850' },
 ]
 function classifyLimb(n: string): LayerId {
   if (/clavicle|scapula|humerus|radius|ulna|metacarpal|phalanx.*hand|finger of hand|capitate|hamate|lunate|pisiform|scaphoid|trapezium|trapezoid|triquetrum/i.test(n)) return 'upper'
@@ -137,8 +137,8 @@ function classifyLimb(n: string): LayerId {
 
 // ── 肌肉（四个区域包共用一套分层）──
 export const MUSCLE_LAYERS: LayerDef[] = [
-  { id: 'muscle', label: '肌腹', color: '#E7B9A6' },
-  { id: 'accessory', label: '筋膜·腱鞘·滑囊', color: '#D9C7E8' },
+  { id: 'muscle', label: '肌腹', color: '#B5524A' },
+  { id: 'accessory', label: '筋膜·腱鞘·滑囊', color: '#CFAF6A' },
 ]
 function classifyMuscle(n: string): LayerId {
   if (/fascia|aponeurosis|retinaculum|sheath|bursa|tendon|ligament|raphe|linea|trochlea|vinculum|arcade|membrane|capsule|tendinous/i.test(n)) return 'accessory'
@@ -147,10 +147,10 @@ function classifyMuscle(n: string): LayerId {
 
 // ── 动脉 ──
 export const ARTERY_LAYERS: LayerDef[] = [
-  { id: 'headneck', label: '头颈部动脉', color: '#D64545' },
-  { id: 'upper', label: '上肢动脉', color: '#E06666' },
-  { id: 'trunk', label: '胸腹盆部动脉', color: '#C0392B' },
-  { id: 'lower', label: '下肢动脉', color: '#E07A5F' },
+  { id: 'headneck', label: '头颈部动脉', color: '#C62828' },
+  { id: 'upper', label: '上肢动脉', color: '#DE4A4A' },
+  { id: 'trunk', label: '胸腹盆部动脉', color: '#A31C1C' },
+  { id: 'lower', label: '下肢动脉', color: '#D96A45' },
 ]
 function classifyArtery(n: string): LayerId {
   if (/femoral|popliteal|tibial|fibular|peroneal|dorsalis pedis|plantar|sural|genicular|malleolar|tarsal|metatarsal|arcuate|digital|gluteal|obturator|pudendal|profunda femoris|circumflex femoral|descending genicular/i.test(n)) return 'lower'
@@ -161,9 +161,9 @@ function classifyArtery(n: string): LayerId {
 
 // ── 静脉 ──
 export const VEIN_LAYERS: LayerDef[] = [
-  { id: 'headneck_upper', label: '头颈与上肢静脉', color: '#2F6690' },
-  { id: 'trunk', label: '胸腹盆部静脉', color: '#3A7CA5' },
-  { id: 'lower', label: '下肢静脉', color: '#5B9BD5' },
+  { id: 'headneck_upper', label: '头颈与上肢静脉', color: '#245B8A' },
+  { id: 'trunk', label: '胸腹盆部静脉', color: '#3474A8' },
+  { id: 'lower', label: '下肢静脉', color: '#4E93C4' },
 ]
 function classifyVein(n: string): LayerId {
   if (/saphenous|femoral|popliteal|tibial|fibular|peroneal|plantar|foot|toe|hallucis|gluteal|genicular|circumflex femoral|profunda femoris|soleal|malleolar/i.test(n)) return 'lower'
@@ -173,8 +173,8 @@ function classifyVein(n: string): LayerId {
 
 // ── 脊髓与脊神经 ──
 export const SPINAL_LAYERS: LayerDef[] = [
-  { id: 'cord', label: '脊髓与脊神经根', color: '#E0B84C' },
-  { id: 'peripheral', label: '神经丛与周围神经', color: '#4FA36B' },
+  { id: 'cord', label: '脊髓与脊神经根', color: '#C79A2E' },
+  { id: 'peripheral', label: '神经丛与周围神经', color: '#3E8E5A' },
 ]
 function classifySpinal(n: string): LayerId {
   if (/spinal cord|spinal ganglion|anterior horn|posterior horn|lateral horn|central canal|cauda equina|filum|fasciculus|tract|gray matter|white matter|dorsal root|ventral root|spinal roots|spinal nerve\b/i.test(n)) return 'cord'
@@ -183,8 +183,8 @@ function classifySpinal(n: string): LayerId {
 
 // ── 脑神经与自主神经 ──
 export const CRANIAL_LAYERS: LayerDef[] = [
-  { id: 'cranial', label: '脑神经及其分支/核', color: '#D98C6A' },
-  { id: 'autonomic', label: '自主神经', color: '#9B7EC8' },
+  { id: 'cranial', label: '脑神经及其分支/核', color: '#C8714A' },
+  { id: 'autonomic', label: '自主神经', color: '#7B5CAE' },
 ]
 function classifyCranial(n: string): LayerId {
   if (/sympathetic|parasympathetic|splanchnic|celiac|mesenteric|hypogastric|cardiac plexus|pulmonary plexus|esophageal plexus|aortic plexus|pelvic splanchnic/i.test(n)) return 'autonomic'
@@ -193,8 +193,8 @@ function classifyCranial(n: string): LayerId {
 
 // ── 视器与耳 ──
 export const SENSE_LAYERS: LayerDef[] = [
-  { id: 'eye', label: '视器（眼）', color: '#5B9BD5' },
-  { id: 'ear', label: '耳（前庭蜗器）', color: '#D97BA8' },
+  { id: 'eye', label: '视器（眼）', color: '#4A86C0' },
+  { id: 'ear', label: '耳（前庭蜗器）', color: '#C25A85' },
 ]
 function classifySense(n: string): LayerId {
   if (/cochlea|tympanic|semicircular|labyrinth|auricle|utricle|saccule|ampulla|spiral organ|organ of corti|scala|modiolus|spiral ligament|auditory|pharyngotympanic|stapes|malleus|incus|ear\b|internal acoustic/i.test(n)) return 'ear'
@@ -203,12 +203,12 @@ function classifySense(n: string): LayerId {
 
 // 头颈肌单独一套分层：面肌 / 咀嚼肌 / 眼外肌 / 舌咽喉肌 / 颈肌 / 筋膜腱鞘滑囊
 export const HEADNECK_LAYERS: LayerDef[] = [
-  { id: 'facial', label: '面肌（表情肌）', color: '#F6C9D8' },
-  { id: 'masticatory', label: '咀嚼肌', color: '#F7E2A8' },
-  { id: 'eye', label: '眼外肌与眼睑', color: '#BFD9F2' },
-  { id: 'viscero', label: '舌肌·咽肌·喉肌', color: '#C9E4D0' },
-  { id: 'neck', label: '颈肌与项背深层肌', color: '#E7B9A6' },
-  { id: 'accessory', label: '筋膜·腱鞘·滑囊', color: '#D9C7E8' },
+  { id: 'facial', label: '面肌（表情肌）', color: '#C95F7A' },
+  { id: 'masticatory', label: '咀嚼肌', color: '#C79A2E' },
+  { id: 'eye', label: '眼外肌与眼睑', color: '#4A82BD' },
+  { id: 'viscero', label: '舌肌·咽肌·喉肌', color: '#4E9768' },
+  { id: 'neck', label: '颈肌与项背深层肌', color: '#BF7040' },
+  { id: 'accessory', label: '筋膜·腱鞘·滑囊', color: '#8A72B0' },
 ]
 function classifyHeadneck(n: string): LayerId {
   if (/fascia|aponeurosis|retinaculum|sheath|bursa|tendon|trochlea|raphe|linea|galea/i.test(n)) return 'accessory'

@@ -62,7 +62,7 @@ export default function MePage() {
         ))}
       </ul>
 
-      <p className="mt-4 text-center text-xs text-ink-3">系解通 v1.5.0</p>
+      <p className="mt-4 text-center text-xs text-ink-3">系解通 v1.5.1</p>
       {import.meta.env.DEV && (
         <p className="mt-1 text-center text-xs">
           <a href="#/preview" className="text-primary underline-offset-2 hover:underline">
