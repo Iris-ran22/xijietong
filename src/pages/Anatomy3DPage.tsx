@@ -2,7 +2,7 @@
 // 交互：单指旋转、双指缩放/平移、点选高亮 + 结构信息卡、分层显隐、搜索定位、复位
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { BookOpen, Box, CalendarPlus, Eye, EyeOff, Focus, List, Maximize2, Minimize2, RotateCcw, SquarePen } from 'lucide-react'
+import { BookOpen, Box, CalendarPlus, Eye, EyeOff, Focus, List, Maximize2, Minimize2, Move, RotateCcw, RotateCw, SquarePen } from 'lucide-react'
 import { useProgress } from '@react-three/drei'
 import { BottomSheet, Button, Card, Pill, TopBar, toast } from '../components/ui'
 import Highlight from '../components/ui/Highlight'
@@ -173,6 +173,8 @@ export default function Anatomy3DPage() {
   // 双击隐藏的结构（局部删除）；可从「已隐藏」面板单独显现或全部显现
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [hiddenSheetOpen, setHiddenSheetOpen] = useState(false)
+  // 电脑端左键拖动方式：旋转 / 平移（上下左右移动模型）
+  const [dragMode, setDragMode] = useState<'rotate' | 'pan'>('rotate')
   const lastTapRef = useRef<{ name: string; t: number } | null>(null)
   const [visible, setVisible] = useState<Set<LayerId>>(() => new Set(initPkg.layers.map((l) => l.id)))
   const [listOpen, setListOpen] = useState(false)
@@ -457,6 +459,7 @@ export default function Anatomy3DPage() {
                 classify={pkg.classify}
                 visible={visible}
                 hidden={hidden}
+                panMode={dragMode === 'pan'}
                 isolate={isolate}
                 ghost={ghost}
                 selected={selected}
@@ -473,9 +476,29 @@ export default function Anatomy3DPage() {
         {/* 操作提示 + 复位按钮 */}
         {webgl && (
           <>
-            <p className="pointer-events-none absolute top-2.5 left-3 rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-ink-2 backdrop-blur">
-              单指旋转 · 双指缩放/平移 · 点选结构 · 双击隐藏
+            <p className="pointer-events-none absolute top-2.5 left-3 max-w-[calc(100%-4rem)] rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-ink-2 backdrop-blur">
+              <span className="lg:hidden">单指旋转 · 双指缩放/平移 · 点选结构 · 双击隐藏</span>
+              <span className="hidden lg:inline">左键拖动旋转 · 左下角可切「平移」上下左右移动 · 右键也可平移 · 滚轮缩放 · 双击隐藏</span>
             </p>
+            {/* 电脑端：左键拖动 旋转 / 平移 切换 */}
+            <div className={`absolute left-3 z-10 hidden overflow-hidden rounded-full border border-line bg-surface/90 shadow-[var(--shadow-card)] backdrop-blur lg:flex ${isFs && selected ? 'bottom-16' : 'bottom-3'}`}>
+              <button
+                type="button"
+                aria-pressed={dragMode === 'rotate'}
+                onClick={() => setDragMode('rotate')}
+                className={`flex h-11 items-center gap-1 px-3.5 text-xs font-semibold transition-colors ${dragMode === 'rotate' ? 'bg-primary text-white' : 'text-ink-2 hover:bg-bg'}`}
+              >
+                <RotateCw size={15} /> 旋转
+              </button>
+              <button
+                type="button"
+                aria-pressed={dragMode === 'pan'}
+                onClick={() => setDragMode('pan')}
+                className={`flex h-11 items-center gap-1 px-3.5 text-xs font-semibold transition-colors ${dragMode === 'pan' ? 'bg-primary text-white' : 'text-ink-2 hover:bg-bg'}`}
+              >
+                <Move size={15} /> 平移
+              </button>
+            </div>
             <button
               type="button"
               aria-label="复位视角"
@@ -684,7 +707,8 @@ export default function Anatomy3DPage() {
         <div className="min-w-0 lg:sticky lg:top-4">
       <div className="mb-3 hidden rounded-2xl bg-surface/70 px-3.5 py-3 text-xs leading-relaxed text-ink-2 lg:block">
         <p className="mb-1 font-semibold text-ink">操作小贴士</p>
-        <p>单指旋转 · 双指缩放/平移 · 点选结构看信息卡</p>
+        <p>手机：单指旋转 · 双指缩放/平移 · 点选结构看信息卡</p>
+        <p className="mt-1">电脑：左键拖动旋转；点画布左下角「平移」后左键拖动可上下左右移动模型（或直接右键拖动平移）；滚轮缩放；双击隐藏结构。</p>
         <p className="mt-1">右下角按钮可全屏；「结构列表」里搜索并点选会自动单独显示该结构、镜头自动对准；选中后可切换「只看这个结构」「其余半透明」。</p>
         <p className="mt-1">双击某个结构可把它隐藏；隐藏后层开关旁会出现「已隐藏 N 个 · 点此恢复」，可单独显现或全部显现。</p>
         <p className="mt-1">共 15 个模型包、2366 个可点选结构；结构说明参考人卫《系统解剖学》第 9 版及公开资料，以第 10 版教材和老师讲授为准。</p>

@@ -32,6 +32,8 @@ interface ViewerProps {
   visible: Set<LayerId>
   /** 被用户单独隐藏（双击隐藏）的结构名集合 */
   hidden?: Set<string>
+  /** 电脑端左键拖动模式：false=旋转（默认），true=平移（上下左右移动模型） */
+  panMode?: boolean
   /** 只看选中的这一个结构（隐藏其他所有结构） */
   isolate?: boolean
   /** 选中时其余结构半透明（便于看清深层结构的位置） */
@@ -71,7 +73,7 @@ function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<s
   return items
 }
 
-function Scene({ url, aliases, layers, classify, visible, hidden, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady, handleRef }: SceneProps) {
+function Scene({ url, aliases, layers, classify, visible, hidden, panMode, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady, handleRef }: SceneProps) {
   const { camera, gl } = useThree()
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const gltf = useLoader(GLTFLoader, url, (loader) => {
@@ -259,6 +261,11 @@ function Scene({ url, aliases, layers, classify, visible, hidden, isolate, ghost
         ref={controlsRef}
         makeDefault
         enableDamping
+        mouseButtons={{
+          LEFT: panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+          MIDDLE: THREE.MOUSE.DOLLY,
+          RIGHT: THREE.MOUSE.PAN,
+        }}
         dampingFactor={0.09}
         rotateSpeed={0.85}
         zoomSpeed={0.9}
@@ -276,7 +283,7 @@ interface ModelViewerProps extends ViewerProps {
 }
 
 const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function ModelViewer(
-  { url, aliases, layers, classify, visible, hidden, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady },
+  { url, aliases, layers, classify, visible, hidden, panMode, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady },
   ref,
 ) {
   const handleRef = useRef<ModelViewerHandle | null>(null)
@@ -292,6 +299,8 @@ const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function Mod
       onCreated={({ gl }) => {
         gl.domElement.style.touchAction = 'none'
         gl.domElement.style.cursor = 'grab'
+        // 阻止右键菜单，保证右键拖动平移不被浏览器菜单打断
+        gl.domElement.addEventListener('contextmenu', (e) => e.preventDefault())
       }}
       onPointerMissed={() => onSelect(null)}
     >
@@ -303,6 +312,7 @@ const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function Mod
           classify={classify}
           visible={visible}
           hidden={hidden}
+          panMode={panMode}
           isolate={isolate}
           ghost={ghost}
           selected={selected}
