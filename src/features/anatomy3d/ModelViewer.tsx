@@ -34,12 +34,14 @@ interface ViewerProps {
   hidden?: Set<string>
   /** 电脑端左键拖动模式：false=旋转（默认），true=平移（上下左右移动模型） */
   panMode?: boolean
+  /** 穿透点击：同一位置连续点击时，依次选到被外层挡住的内层结构 */
+  clickThrough?: boolean
   /** 只看选中的这一个结构（隐藏其他所有结构） */
   isolate?: boolean
   /** 选中时其余结构半透明（便于看清深层结构的位置） */
   ghost?: boolean
   selected: string | null
-  onSelect: (name: string | null) => void
+  onSelect: (name: string | null, meta?: { depth: number; total: number }) => void
   /** 双击某个结构（桌面鼠标双击 / 触屏快速双击） */
   onDoubleClickMesh?: (name: string) => void
   /** 模型就绪后回调（结构数量） */
@@ -73,7 +75,7 @@ function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<s
   return items
 }
 
-function Scene({ url, aliases, layers, classify, visible, hidden, panMode, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady, handleRef }: SceneProps) {
+function Scene({ url, aliases, layers, classify, visible, hidden, panMode, clickThrough, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady, handleRef }: SceneProps) {
   const { camera, gl } = useThree()
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const gltf = useLoader(GLTFLoader, url, (loader) => {
@@ -221,13 +223,61 @@ function Scene({ url, aliases, layers, classify, visible, hidden, panMode, isola
     [items, bounds, camera, defaultPos],
   )
 
+  // 穿透点击需要记录的“上一次点击位置 + 该处所有命中结构”
+  const lastCycleRef = useRef<{ x: number; y: number; names: string[]; idx: number } | null>(null)
+  const resolveName = (obj: THREE.Object3D) => {
+    const mesh = obj as THREE.Mesh
+    const original = typeof mesh.userData?.name === 'string' ? mesh.userData.name : ''
+    const loaded = mesh.name || mesh.parent?.name || ''
+    return original || aliases[loaded] || loaded
+  }
+
   // 拖动结束后的 click 才当作点选（R3F 的 e.delta 是按下到抬起的像素距离）
   const handleClick = (name: string) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (e.delta > 6) return
     if (hidden?.has(name)) return
     if (isolate && selected && name !== selected) return
-    onSelect(name)
+    // 算出这个点击位置从外到内命中的全部可见结构（去重）
+    const stack: string[] = []
+    const hits = [...(e.intersections ?? [])].sort((a, b) => a.distance - b.distance)
+    for (const h of hits) {
+      const o = h.object as THREE.Mesh
+      if (!o.visible) continue
+      let vis = true
+      let p = o.parent
+      while (p) {
+        if (!p.visible) { vis = false; break }
+        p = p.parent
+      }
+      if (!vis) continue
+      const nm = resolveName(o)
+      if (!nm || stack.includes(nm) || hidden?.has(nm)) continue
+      stack.push(nm)
+    }
+    let chosen = name
+    let depth = 0
+    const total = Math.max(1, stack.length)
+    if (clickThrough && stack.length > 1) {
+      const ne = e.nativeEvent as MouseEvent
+      const cx = ne.clientX
+      const cy = ne.clientY
+      const last = lastCycleRef.current
+      if (last && Math.hypot(cx - last.x, cy - last.y) < 12 && last.names.join('|') === stack.join('|')) {
+        const next = (last.idx + 1) % stack.length
+        last.idx = next
+        chosen = stack[next]
+        depth = next
+      } else {
+        lastCycleRef.current = { x: cx, y: cy, names: stack, idx: 0 }
+        chosen = stack[0]
+        depth = 0
+      }
+    } else if (!clickThrough) {
+      lastCycleRef.current = null
+    }
+    if (!stack.includes(chosen) || hidden?.has(chosen)) chosen = name
+    onSelect(chosen, { depth, total })
   }
 
   return (
@@ -283,7 +333,7 @@ interface ModelViewerProps extends ViewerProps {
 }
 
 const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function ModelViewer(
-  { url, aliases, layers, classify, visible, hidden, panMode, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady },
+  { url, aliases, layers, classify, visible, hidden, panMode, clickThrough, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady },
   ref,
 ) {
   const handleRef = useRef<ModelViewerHandle | null>(null)
@@ -313,6 +363,7 @@ const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function Mod
           visible={visible}
           hidden={hidden}
           panMode={panMode}
+          clickThrough={clickThrough}
           isolate={isolate}
           ghost={ghost}
           selected={selected}
