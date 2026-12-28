@@ -14,6 +14,7 @@ import QuizSessionPage from './pages/QuizSessionPage'
 import WrongBookPage from './pages/WrongBookPage'
 import FavoritesPage from './pages/FavoritesPage'
 import StudyPage from './pages/StudyPage'
+import ExperimentPage from './pages/ExperimentPage'
 import MockExamPage from './pages/MockExamPage'
 import ReviewPage from './pages/ReviewPage'
 import CheckinPage from './pages/CheckinPage'
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="/quiz/wrong" element={<WrongBookPage />} />
         <Route path="/quiz/favorites" element={<FavoritesPage />} />
         <Route path="/quiz/study" element={<StudyPage />} />
+        <Route path="/quiz/experiment" element={<ExperimentPage />} />
         <Route path="/quiz/mock" element={<MockExamPage />} />
         {/* 今日复习流程（翻卡复习到期知识卡） */}
         <Route path="/review" element={<ReviewPage />} />

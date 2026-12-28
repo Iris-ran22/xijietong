@@ -116,12 +116,8 @@ function LoadingOverlay({ title, sizeText, progress }: { title: string; sizeText
     const uniq = [...new Set(clean)].sort(() => Math.random() - 0.5).slice(0, 24)
     return uniq.map((text) => ({ text }))
   }, [])
+  // 不自动轮播：加载等待时点一下卡片才切换到下一条知识重点
   const [idx, setIdx] = useState(0)
-  useEffect(() => {
-    if (tips.length < 2) return
-    const t = setInterval(() => setIdx((i) => (i + 1) % tips.length), 15000)
-    return () => clearInterval(t)
-  }, [tips.length])
   const tip = tips[idx]
   const pct = Math.round(progress)
   return (
@@ -134,10 +130,18 @@ function LoadingOverlay({ title, sizeText, progress }: { title: string; sizeText
         <p className="mt-1.5 text-[11px] text-ink-3">{pct > 2 ? `已下载 ${pct}%` : `正在下载模型（${sizeText}），网络慢时请稍等`} · 首次加载后会自动缓存</p>
       </div>
       {tip && (
-        <div className="w-full max-w-[300px] rounded-2xl border border-lavender/70 bg-lavender/20 px-3.5 py-3">
-          <p className="text-[11px] font-semibold text-ink-2">等待时看一条知识重点</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-ink">{tip.text}</p>
-        </div>
+        <button
+          type="button"
+          aria-label="点一下换下一条知识重点"
+          onClick={() => setIdx((i) => (i + 1) % tips.length)}
+          className="w-full max-w-[300px] rounded-2xl border border-lavender/70 bg-lavender/20 px-3.5 py-3 text-left transition-transform active:scale-[0.98]"
+        >
+          <span className="flex items-center justify-between gap-2 text-[11px] font-semibold text-ink-2">
+            <span>等待时看一条知识重点</span>
+            {tips.length > 1 && <span className="shrink-0 font-normal text-ink-3">点一下换下一条 ›</span>}
+          </span>
+          <span className="mt-1 block text-[13px] leading-relaxed text-ink">{tip.text}</span>
+        </button>
       )}
     </div>
   )

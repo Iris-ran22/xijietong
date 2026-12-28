@@ -239,7 +239,8 @@ export default function KnowledgePage() {
             </p>
           )}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {CHAPTERS.map((ch) => {
+            {/* 实验要点（ch8）统一放在「刷题」页的「实验要点」入口，知识页章节目录不单列 */}
+            {CHAPTERS.filter((ch) => ch.id !== 'ch8').map((ch) => {
               const cards = getCardsByChapter(ch.id)
               const mastered = cards.filter((c) => (states[c.id]?.mastery ?? 0) >= 2).length
               const pct = cards.length > 0 ? mastered / cards.length : 0
