@@ -2,7 +2,7 @@
 // 交互：单指旋转、双指缩放/平移、点选高亮 + 结构信息卡、分层显隐、搜索定位、复位
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { BookOpen, Box, CalendarPlus, EyeOff, Focus, List, Maximize2, Minimize2, RotateCcw, SquarePen } from 'lucide-react'
+import { BookOpen, Box, CalendarPlus, Eye, EyeOff, Focus, List, Maximize2, Minimize2, RotateCcw, SquarePen } from 'lucide-react'
 import { useProgress } from '@react-three/drei'
 import { BottomSheet, Button, Card, Pill, TopBar, toast } from '../components/ui'
 import Highlight from '../components/ui/Highlight'
@@ -170,6 +170,10 @@ export default function Anatomy3DPage() {
   const [selected, setSelected] = useState<string | null>(initNode || null)
   const [isolate, setIsolate] = useState(params.get('isolate') === '1')
   const [ghost, setGhost] = useState(false)
+  // 双击隐藏的结构（局部删除）；可从「已隐藏」面板单独显现或全部显现
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [hiddenSheetOpen, setHiddenSheetOpen] = useState(false)
+  const lastTapRef = useRef<{ name: string; t: number } | null>(null)
   const [visible, setVisible] = useState<Set<LayerId>>(() => new Set(initPkg.layers.map((l) => l.id)))
   const [listOpen, setListOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -240,6 +244,8 @@ export default function Anatomy3DPage() {
       setQuery('')
       setListOpen(false)
     }
+    setHidden(new Set())
+    setHiddenSheetOpen(false)
     if (nd) {
       setSelected(nd)
       setIsolate(params.get('isolate') === '1')
@@ -272,6 +278,8 @@ export default function Anatomy3DPage() {
     setSelected(null)
     setIsolate(false)
     setGhost(false)
+    setHidden(new Set())
+    setHiddenSheetOpen(false)
     setQuery('')
     setListOpen(false)
     setVisible(new Set(next.layers.map((l) => l.id)))
@@ -286,13 +294,58 @@ export default function Anatomy3DPage() {
     })
   }, [])
 
-  const handleSelect = useCallback((name: string | null) => {
-    setSelected(name)
-    if (!name) {
+  const labelOf = useCallback(
+    (name: string) => {
+      const info = labels?.nodes?.[name]
+      const sd = sideOf(name)
+      return info ? `${info.zh}${sd ? `（${sd}）` : ''}` : name
+    },
+    [labels],
+  )
+
+  const hideStructure = useCallback(
+    (name: string) => {
+      lastTapRef.current = null
+      let already = false
+      setHidden((prev) => {
+        if (prev.has(name)) {
+          already = true
+          return prev
+        }
+        const next = new Set(prev)
+        next.add(name)
+        return next
+      })
+      setSelected(null)
       setIsolate(false)
       setGhost(false)
-    }
-  }, [])
+      if (!already) toast(`已隐藏「${labelOf(name)}」，点「已隐藏」可恢复`, 'default')
+    },
+    [labelOf],
+  )
+
+  const handleSelect = useCallback(
+    (name: string | null) => {
+      if (!name) {
+        lastTapRef.current = null
+        setSelected(null)
+        setIsolate(false)
+        setGhost(false)
+        return
+      }
+      const now = Date.now()
+      const last = lastTapRef.current
+      if (last && last.name === name && now - last.t < 650) {
+        // 双击同一个结构：把它隐藏（局部删除）
+        hideStructure(name)
+        return
+      }
+      lastTapRef.current = { name, t: now }
+      setSelected(name)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [labelOf, hideStructure],
+  )
 
   const pickFromList = (name: string) => {
     // 从列表选结构 = 直接单独显示它（深层结构也能看清）
@@ -403,10 +456,12 @@ export default function Anatomy3DPage() {
                 layers={pkg.layers}
                 classify={pkg.classify}
                 visible={visible}
+                hidden={hidden}
                 isolate={isolate}
                 ghost={ghost}
                 selected={selected}
                 onSelect={handleSelect}
+                onDoubleClickMesh={hideStructure}
               />
             </ViewerErrorBoundary>
           )}
@@ -419,7 +474,7 @@ export default function Anatomy3DPage() {
         {webgl && (
           <>
             <p className="pointer-events-none absolute top-2.5 left-3 rounded-full bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-ink-2 backdrop-blur">
-              单指旋转 · 双指缩放/平移 · 点选结构
+              单指旋转 · 双指缩放/平移 · 点选结构 · 双击隐藏
             </p>
             <button
               type="button"
@@ -466,6 +521,15 @@ export default function Anatomy3DPage() {
             </button>
           )
         })}
+        {hidden.size > 0 && (
+          <button
+            type="button"
+            onClick={() => setHiddenSheetOpen(true)}
+            className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-transparent bg-cream/80 px-3.5 text-[13px] font-semibold text-ink transition-colors active:scale-95"
+          >
+            <EyeOff size={15} /> 已隐藏 {hidden.size} 个 · 点此恢复
+          </button>
+        )}
       </div>
 
       {/* 选中结构信息卡 / 操作提示 */}
@@ -608,6 +672,7 @@ export default function Anatomy3DPage() {
             setSelected(null)
             setIsolate(false)
             setGhost(false)
+            setHidden(new Set())
             viewerRef.current?.resetView()
           }}
         >
@@ -621,6 +686,7 @@ export default function Anatomy3DPage() {
         <p className="mb-1 font-semibold text-ink">操作小贴士</p>
         <p>单指旋转 · 双指缩放/平移 · 点选结构看信息卡</p>
         <p className="mt-1">右下角按钮可全屏；「结构列表」里搜索并点选会自动单独显示该结构、镜头自动对准；选中后可切换「只看这个结构」「其余半透明」。</p>
+        <p className="mt-1">双击某个结构可把它隐藏；隐藏后层开关旁会出现「已隐藏 N 个 · 点此恢复」，可单独显现或全部显现。</p>
         <p className="mt-1">共 15 个模型包、2366 个可点选结构；结构说明参考人卫《系统解剖学》第 9 版及公开资料，以第 10 版教材和老师讲授为准。</p>
       </div>
       {/* 署名（CC BY-SA 4.0 要求） */}
@@ -680,6 +746,55 @@ export default function Anatomy3DPage() {
               )
             })}
           </ul>
+        )}
+      </BottomSheet>
+
+      {/* 已隐藏结构：单独显现 / 全部显现 */}
+      <BottomSheet
+        open={hiddenSheetOpen}
+        onClose={() => setHiddenSheetOpen(false)}
+        title={`已隐藏的结构（${hidden.size}）`}
+        footer={
+          hidden.size > 0 ? (
+            <Button
+              block
+              onClick={() => {
+                setHidden(new Set())
+                setHiddenSheetOpen(false)
+                toast('已全部显现')
+              }}
+            >
+              <Eye size={17} /> 全部显现（{hidden.size} 个）
+            </Button>
+          ) : undefined
+        }
+      >
+        {hidden.size === 0 ? (
+          <p className="py-6 text-center text-sm text-ink-3">没有隐藏的结构</p>
+        ) : (
+          <>
+            <p className="mb-2 text-xs leading-relaxed text-ink-3">这些结构被双击隐藏了；点右边「显现」可以让它回到模型里。</p>
+            <ul className="grid gap-2">
+              {[...hidden].map((name) => (
+                <li key={name} className="flex items-center gap-2 rounded-2xl bg-bg px-3 py-2.5">
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink">{labelOf(name)}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHidden((prev) => {
+                        const next = new Set(prev)
+                        next.delete(name)
+                        return next
+                      })
+                    }}
+                    className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-primary-soft px-3.5 text-xs font-semibold text-primary active:scale-95"
+                  >
+                    <Eye size={14} /> 显现
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </BottomSheet>
 

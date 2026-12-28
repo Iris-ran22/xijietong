@@ -30,12 +30,16 @@ interface ViewerProps {
   /** 节点名 → 分层 */
   classify: (name: string) => LayerId
   visible: Set<LayerId>
+  /** 被用户单独隐藏（双击隐藏）的结构名集合 */
+  hidden?: Set<string>
   /** 只看选中的这一个结构（隐藏其他所有结构） */
   isolate?: boolean
   /** 选中时其余结构半透明（便于看清深层结构的位置） */
   ghost?: boolean
   selected: string | null
   onSelect: (name: string | null) => void
+  /** 双击某个结构（桌面鼠标双击 / 触屏快速双击） */
+  onDoubleClickMesh?: (name: string) => void
   /** 模型就绪后回调（结构数量） */
   onReady?: (info: { count: number }) => void
 }
@@ -67,7 +71,7 @@ function buildItems(scene: THREE.Object3D, layers: LayerDef[], aliases: Record<s
   return items
 }
 
-function Scene({ url, aliases, layers, classify, visible, isolate, ghost, selected, onSelect, onReady, handleRef }: SceneProps) {
+function Scene({ url, aliases, layers, classify, visible, hidden, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady, handleRef }: SceneProps) {
   const { camera, gl } = useThree()
   const controlsRef = useRef<OrbitControlsImpl | null>(null)
   const gltf = useLoader(GLTFLoader, url, (loader) => {
@@ -219,6 +223,7 @@ function Scene({ url, aliases, layers, classify, visible, isolate, ghost, select
   const handleClick = (name: string) => (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
     if (e.delta > 6) return
+    if (hidden?.has(name)) return
     if (isolate && selected && name !== selected) return
     onSelect(name)
   }
@@ -235,8 +240,12 @@ function Scene({ url, aliases, layers, classify, visible, isolate, ghost, select
           <primitive
             key={it.name}
             object={it.mesh}
-            visible={isolate && selected ? it.name === selected : visible.has(it.layer)}
+            visible={(isolate && selected ? it.name === selected : visible.has(it.layer)) && !hidden?.has(it.name)}
             onClick={handleClick(it.name)}
+            onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
+              e.stopPropagation()
+              onDoubleClickMesh?.(it.name)
+            }}
             onPointerOver={() => {
               gl.domElement.style.cursor = 'pointer'
             }}
@@ -267,7 +276,7 @@ interface ModelViewerProps extends ViewerProps {
 }
 
 const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function ModelViewer(
-  { url, aliases, layers, classify, visible, isolate, ghost, selected, onSelect, onReady },
+  { url, aliases, layers, classify, visible, hidden, isolate, ghost, selected, onSelect, onDoubleClickMesh, onReady },
   ref,
 ) {
   const handleRef = useRef<ModelViewerHandle | null>(null)
@@ -293,10 +302,12 @@ const ModelViewer = forwardRef<ModelViewerHandle, ModelViewerProps>(function Mod
           layers={layers}
           classify={classify}
           visible={visible}
+          hidden={hidden}
           isolate={isolate}
           ghost={ghost}
           selected={selected}
           onSelect={onSelect}
+          onDoubleClickMesh={onDoubleClickMesh}
           onReady={onReady}
           handleRef={handleRef}
         />

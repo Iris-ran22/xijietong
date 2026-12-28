@@ -33,10 +33,10 @@ button {
 }
 @keyframes sheetUp {
   from {
-    transform: translate(-50%, 100%);
+    transform: translateY(100%);
   }
   to {
-    transform: translate(-50%, 0);
+    transform: translateY(0);
   }
 }
 /* 打卡印章落下 */
