@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BookOpen, X } from 'lucide-react'
-import { Card, EmptyState, Pill, TopBar } from '../components/ui'
+import { Card, EmptyState, Pill, TextbookQuote, TopBar } from '../components/ui'
 import Highlight from '../components/ui/Highlight'
 import { CHAPTERS, QUIZ_QUESTIONS, getCard, isDemoQuestion, searchQuestions } from '../content'
 import { describeAnswer } from '../lib/quizLogic'
@@ -117,12 +117,13 @@ export default function StudyPage() {
                 <div className="grid gap-3 px-4 py-3.5">
                   <div className="rounded-2xl bg-primary-soft/70 p-3.5">
                     <p className="mb-1 text-xs font-semibold text-primary">
-                      {q.textbookQuote ? `教材原文 · ${q.textbookQuote.出处} · ${q.textbookQuote.核对状态}` : '答案'}
+                      参考答案{q.type === 'term' || q.type === 'short' ? '（教材原文整理）' : ''}
                     </p>
                     <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">
                       <Highlight text={describeAnswer(q)} query={searchQ} />
                     </p>
                   </div>
+                  <TextbookQuote q={q} query={searchQ} />
                   <div>
                     <div className="mb-1 flex items-center gap-1.5">
                       <BookOpen size={14} className="text-primary" />

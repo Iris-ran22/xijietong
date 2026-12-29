@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Check, ListChecks, Star, Timer, X as XIcon } from 'lucide-react'
-import { BottomSheet, Button, Pill, TopBar, toast } from '../components/ui'
+import { BottomSheet, Button, Pill, TextbookQuote, TopBar, toast } from '../components/ui'
 import { getCard, getChapter, getQuestion, isDemoQuestion } from '../content'
 import type { BlankAnswer, Question, QuestionType } from '../content/types'
 import { isObjectiveType } from '../content/types'
@@ -194,6 +194,8 @@ export default function QuizSessionPage() {
   if (session === null) return <Navigate to="/quiz" replace />
 
   const total = session.questionIds.length
+  /** 随机练习：答完一题就出这一题的答案、解析、课本原文和 3D，不用等交卷 */
+  const instantMode = session.mode === 'random'
 
   // ───────────────────────── 结果页：交卷后统一看答案与解析 ─────────────────────────
   if (finished && summary) {
@@ -284,7 +286,7 @@ export default function QuizSessionPage() {
           <div className="mb-4 rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
             <div className="mb-2 flex items-center gap-2">
               <span className="text-2xl">🎉</span>
-              <p className="text-lg font-bold text-ink">已交卷！答案与解析在下面逐题看</p>
+              <p className="text-lg font-bold text-ink">{instantMode ? '随机练习完成！下面可以逐题再看答案与解析' : '已交卷！答案与解析在下面逐题看'}</p>
             </div>
             <div className="grid grid-cols-3 gap-2">
               <Stat label="答对" value={summary.right} tone="text-primary" />
@@ -330,9 +332,28 @@ export default function QuizSessionPage() {
   const remainSec = session.timeLimitSec
     ? Math.max(0, Math.ceil((session.startedAt + session.timeLimitSec * 1000 - Date.now()) / 1000))
     : null
+  /** 随机练习：本题已经交上去了 → 直接显示这一题的答案、解析、课本原文和 3D */
+  const showInstantReview = instantMode && !!stored.submitted
+
+  /** 随机练习：立即判分并保存（答错会自动进错题本与复习计划） */
+  async function submitInstant(draft: StoredAnswer) {
+    if (!sessionRef.current || !q || busyRef.current) return
+    busyRef.current = true
+    try {
+      const { session: next } = await submitObjective(sessionRef.current, q, draft, 0)
+      sessionRef.current = next
+      setSession(next)
+    } finally {
+      busyRef.current = false
+    }
+  }
 
   function handleSingle(letter: string) {
     setSelected([letter])
+    if (instantMode) {
+      void submitInstant({ selected: [letter] })
+      return
+    }
     applyDraft(q!.id, { selected: [letter] })
   }
 
@@ -344,6 +365,10 @@ export default function QuizSessionPage() {
 
   function handleJudge(v: boolean) {
     setJudge(v)
+    if (instantMode) {
+      void submitInstant({ judge: v })
+      return
+    }
     applyDraft(q!.id, { judge: v })
   }
 
@@ -401,6 +426,11 @@ export default function QuizSessionPage() {
     setSession(next)
   }
 
+  async function submitMultipleInstant() {
+    if (selected.length === 0) return
+    await submitInstant({ selected })
+  }
+
   async function toggleFav() {
     const next = !fav
     await repo.updateQuestionState(q!.id, { favorite: next })
@@ -456,12 +486,23 @@ export default function QuizSessionPage() {
         </div>
       </div>
 
-      {/* 题干 */}
-      <div className="mb-3 rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
-        {q.image && <img src={resolveAsset(q.image)} alt="题目图片" className="mb-3 w-full rounded-2xl object-contain" />}
-        <p className="text-[16px] leading-relaxed font-medium whitespace-pre-line text-ink">{q.stem}</p>
-      </div>
+      {/* 题干（随机练习已作答时直接显示下方解析卡，不重复题干） */}
+      {!showInstantReview && (
+        <div className="mb-3 rounded-[20px] bg-surface p-4 shadow-[var(--shadow-card)]">
+          {q.image && <img src={resolveAsset(q.image)} alt="题目图片" className="mb-3 w-full rounded-2xl object-contain" />}
+          <p className="text-[16px] leading-relaxed font-medium whitespace-pre-line text-ink">{q.stem}</p>
+        </div>
+      )}
 
+      {showInstantReview ? (
+        <ReviewCard
+          index={index}
+          q={q}
+          answer={stored}
+          onRate={subjective ? (r) => void rateShortAnswer(r) : undefined}
+        />
+      ) : (
+        <>
       {/* 作答区（只记录选择，不判分、不显示答案） */}
       {(q.type === 'single' || q.type === 'multiple') && (
         <div className="grid gap-2.5">
@@ -491,6 +532,11 @@ export default function QuizSessionPage() {
             )
           })}
           {q.type === 'multiple' && <p className="text-center text-xs text-ink-3">多选题：选好所有你认为正确的选项（可多选、可改）</p>}
+          {q.type === 'multiple' && instantMode && (
+            <Button className="h-12" disabled={selected.length === 0} onClick={() => void submitMultipleInstant()}>
+              提交本题，看答案与解析
+            </Button>
+          )}
         </div>
       )}
 
@@ -567,7 +613,7 @@ export default function QuizSessionPage() {
             aria-label="自我默写"
             className="w-full resize-none rounded-2xl border-[1.5px] border-line bg-surface p-4 text-[15px] leading-relaxed text-ink outline-none placeholder:text-ink-3 focus:border-primary"
           />
-          {q.type === 'short' && (
+          {(q.type === 'short' || instantMode) && (
             <button
               type="button"
               onClick={() => void revealShortAnswer()}
@@ -584,7 +630,13 @@ export default function QuizSessionPage() {
       )}
 
       {q.type !== 'blank' && !(subjective && stored.submitted) && (
-        <p className="mt-3 text-center text-xs leading-relaxed text-ink-3">做题时不显示答案和解析；全部做完后点「交卷」，再一起看答案与解析</p>
+        <p className="mt-3 text-center text-xs leading-relaxed text-ink-3">
+          {instantMode
+            ? '随机练习：每答完一题马上显示答案、解析和课本原文（有 3D 会自动出现）；答错自动进错题本'
+            : '做题时不显示答案和解析；全部做完后点「交卷」，再一起看答案与解析'}
+        </p>
+      )}
+        </>
       )}
 
       {/* 底部导航 */}
@@ -599,7 +651,7 @@ export default function QuizSessionPage() {
           </Button>
           {index === total - 1 ? (
             <Button className="flex-1" onClick={handleFinalize}>
-              交卷（已答 {answeredCount}/{total}）
+              {instantMode ? `完成练习（已答 ${answeredCount}/${total}）` : `交卷（已答 ${answeredCount}/${total}）`}
             </Button>
           ) : (
             <Button className="flex-1" onClick={() => goTo(index + 1)}>
@@ -616,7 +668,7 @@ export default function QuizSessionPage() {
         title="答题卡"
         footer={
           <Button block onClick={handleFinalize}>
-            交卷（已答 {answeredCount}/{total}）
+            {instantMode ? `完成练习（已答 ${answeredCount}/${total}）` : `交卷（已答 ${answeredCount}/${total}）`}
           </Button>
         }
       >
@@ -639,7 +691,11 @@ export default function QuizSessionPage() {
             )
           })}
         </div>
-        <p className="mt-2 text-xs text-ink-2">绿色 = 已作答，白色 = 未作答；做完后点下方「交卷」统一看答案与解析。</p>
+        <p className="mt-2 text-xs text-ink-2">
+          {instantMode
+            ? '绿色 = 已作答，白色 = 未作答；随机练习每答完一题就会显示这一题的答案与解析。'
+            : '绿色 = 已作答，白色 = 未作答；做完后点下方「交卷」统一看答案与解析。'}
+        </p>
       </BottomSheet>
     </div>
   )
@@ -772,13 +828,7 @@ function ReviewCard({
       {subjective && (
         <>
           <div className="mt-2.5 rounded-2xl bg-primary-soft/70 p-3.5">
-            {q.textbookQuote ? (
-              <p className="mb-1 text-xs font-semibold text-primary">
-                教材原文 · {q.textbookQuote.出处} · {q.textbookQuote.核对状态}
-              </p>
-            ) : (
-              <p className="mb-1 text-xs font-semibold text-primary">参考答案</p>
-            )}
+            <p className="mb-1 text-xs font-semibold text-primary">参考答案</p>
             <p className="text-[15px] leading-loose whitespace-pre-line text-ink">{describeAnswer(q)}</p>
             {answer.text?.trim() && <p className="mt-2 border-t border-primary/20 pt-2 text-xs text-ink-2">你写的：{answer.text}</p>}
           </div>
@@ -813,7 +863,8 @@ function ReviewCard({
 
       {/* 解析 */}
       <div className="mt-3 border-t border-line pt-3">
-        <p className="mb-1 text-xs font-bold text-ink-2">解析</p>
+        <p className="mb-1.5 text-xs font-bold text-ink-2">解析</p>
+        <TextbookQuote q={q} className="mb-3" />
         <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{q.explanation.正确理由}</p>
         {q.explanation.错项辨析 && (
           <p className="mt-1.5 text-sm leading-relaxed text-ink-2">

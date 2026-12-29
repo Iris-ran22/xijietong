@@ -14,7 +14,7 @@ type ModeKey = 'chapter' | 'random' | 'daily' | 'wrong' | 'favorite' | 'mock' | 
 
 const MODES: { key: ModeKey; Icon: typeof ListChecks; title: string; desc: string; tone: string }[] = [
   { key: 'chapter', Icon: ListChecks, title: '章节练习', desc: '按章选范围', tone: 'bg-mint/70' },
-  { key: 'random', Icon: Shuffle, title: '随机练习', desc: '打乱顺序练', tone: 'bg-sky/70' },
+  { key: 'random', Icon: Shuffle, title: '随机练习', desc: '打乱顺序·逐题看解析', tone: 'bg-sky/70' },
   { key: 'daily', Icon: CalendarHeart, title: '每日一练', desc: '到期错题+新题 20 道', tone: 'bg-lavender/60' },
   { key: 'wrong', Icon: ClipboardList, title: '错题本', desc: '做错的题', tone: 'bg-coral/70' },
   { key: 'favorite', Icon: Star, title: '收藏夹', desc: '收藏的题', tone: 'bg-cream/80' },
