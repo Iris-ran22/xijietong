@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BookOpen, CalendarHeart, Check, ChevronRight, ListChecks, Play, Sparkles, Timer } from 'lucide-react'
+import { BookMarked, BookOpen, CalendarHeart, Check, ChevronRight, ListChecks, Play, Sparkles, Timer } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
-import { BottomSheet, Button, Card, ProgressRing, toast } from '../components/ui'
+import { BottomSheet, Button, Card, Pill, ProgressRing, toast } from '../components/ui'
 import { getChapter, getSection } from '../content'
 import * as repo from '../db/repositories'
 import { useTodayData } from '../features/today/useTodayData'
@@ -249,6 +249,30 @@ export default function TodayPage() {
             </Button>
           </div>
         </Card>
+      </section>
+
+      {/* 考前重点串讲 · 重点题库（老师划的重点） */}
+      <section className="mb-4">
+        <Link to="/keypoints" className="block">
+          <Card accent="coral">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-coral/60 text-ink">
+                  <BookMarked size={19} />
+                </span>
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
+                    考前重点串讲 <Pill tone="coral">重点题库</Pill>
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-ink-2">
+                    老师串讲录音 + 重点清单：按老师讲的顺序整理名解、简答、客观题，点开背重点、练原题
+                  </p>
+                </div>
+              </div>
+              <ChevronRight size={18} className="shrink-0 text-ink-3" />
+            </div>
+          </Card>
+        </Link>
       </section>
 
         </div>

@@ -25,6 +25,7 @@ import InstallGuidePage from './pages/InstallGuidePage'
 import AboutPage from './pages/AboutPage'
 import ShishiReviewPage from './pages/ShishiReviewPage'
 import PlanPage from './pages/PlanPage'
+import KeyPointsPage from './pages/KeyPointsPage'
 // 3D 查看器体积较大（three.js），按需加载：不打开 3D 页就不下载
 const Anatomy3DPage = lazy(() => import('./pages/Anatomy3DPage'))
 
@@ -46,6 +47,8 @@ export default function App() {
         <Route path="/knowledge/card/:cardId" element={<CardPage />} />
         {/* 复习计划（今天/未来 6 天安排、每日一练、新学建议） */}
         <Route path="/plan" element={<PlanPage />} />
+        {/* 老师考前串讲重点题库 */}
+        <Route path="/keypoints" element={<KeyPointsPage />} />
         {/* 实物复习 · 看图认结构（直接看图片+结构名单，不做题） */}
         <Route path="/shishi" element={<ShishiReviewPage />} />
         {/* 第二期：3D 人体模型查看器（S6.3） */}

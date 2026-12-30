@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Brain, CalendarHeart, ChevronRight, ClipboardList, FlaskConical, Images, ListChecks, Play, Shuffle, Star, Timer, Trash2 } from 'lucide-react'
+import { BookMarked, Brain, CalendarHeart, ChevronRight, ClipboardList, FlaskConical, Images, ListChecks, Play, Shuffle, Star, Timer, Trash2 } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
 import { BottomSheet, Button, Card, Pill, toast } from '../components/ui'
 import { CHAPTERS, QUIZ_QUESTIONS, getShishiQuestions, isDemoQuestion } from '../content'
@@ -10,7 +10,7 @@ import type { QuizSessionRecord } from '../db/schema'
 import { createQuizSession, getLatestUnfinishedSession, getStoredAnswer } from '../features/quiz/quizService'
 import { openOrCreateDailySession } from '../features/quiz/dailyPractice'
 
-type ModeKey = 'chapter' | 'random' | 'daily' | 'wrong' | 'favorite' | 'mock' | 'study' | 'experiment'
+type ModeKey = 'chapter' | 'random' | 'daily' | 'wrong' | 'favorite' | 'mock' | 'study' | 'experiment' | 'keypoints'
 
 const MODES: { key: ModeKey; Icon: typeof ListChecks; title: string; desc: string; tone: string }[] = [
   { key: 'chapter', Icon: ListChecks, title: '章节练习', desc: '按章选范围', tone: 'bg-mint/70' },
@@ -21,6 +21,7 @@ const MODES: { key: ModeKey; Icon: typeof ListChecks; title: string; desc: strin
   { key: 'mock', Icon: Timer, title: '模拟考', desc: '计时出分', tone: 'bg-pink/70' },
   { key: 'study', Icon: Brain, title: '背题模式', desc: '先看解析', tone: 'bg-mint/70' },
   { key: 'experiment', Icon: FlaskConical, title: '实验要点', desc: '实验任务单 9 个实验', tone: 'bg-cream/80' },
+  { key: 'keypoints', Icon: BookMarked, title: '重点题库', desc: '老师考前串讲重点', tone: 'bg-coral/60' },
 ]
 
 /** 洗牌（Fisher–Yates） */
@@ -85,6 +86,7 @@ export default function QuizPage() {
       mock: '/quiz/mock',
       study: '/quiz/study',
       experiment: '/quiz/experiment',
+      keypoints: '/keypoints',
     }
     const to = routes[key]
     if (to) navigate(to)
